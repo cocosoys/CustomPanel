@@ -131,6 +131,8 @@
 import { listPage, getPage, addPage, editPage, removePage, listManagedEntities } from '@/api/custompanel'
 import IconSelect from '@/components/IconSelect'
 import iconList from '@/components/IconSelect/requireIcons'
+// 路由根取自 soys 上下文（= PanelExpansion.pageDirRoot() 的目录段），不在此写死段名
+import soysContext from '@/soys/context'
 
 export default {
   name: 'CustomPanelPage',
@@ -254,17 +256,17 @@ export default {
       this.ids = selection.map(item => item.pageId)
       this.multiple = !selection.length
     },
-    /** 打开渲染器：跳转 /custompanel-erp/view/:pageId */
+    /** 打开渲染器：跳转 {moduleRoot}/view/:pageId */
     handleOpen(row) {
-      this.$router.push({ path: '/custompanel-erp/view/' + row.pageId })
+      this.$router.push({ path: soysContext.moduleRoot + '/view/' + row.pageId })
     },
-    /** 打开页面设计器（预选页面）：/custompanel-erp/designer?pageId= */
+    /** 打开页面设计器（预选页面）：{moduleRoot}/designer?pageId= */
     handleDesign(row) {
-      this.$router.push({ path: '/custompanel-erp/designer', query: { pageId: row.pageId } })
+      this.$router.push({ path: soysContext.moduleRoot + '/designer', query: { pageId: row.pageId } })
     },
-    /** 跳转动作管理（预选页面）：/custompanel-erp/action?pageId= */
+    /** 跳转动作管理（预选页面）：{moduleRoot}/action?pageId= */
     handleAction(row) {
-      this.$router.push({ path: '/custompanel-erp/action', query: { pageId: row.pageId } })
+      this.$router.push({ path: soysContext.moduleRoot + '/action', query: { pageId: row.pageId } })
     },
     /** 图标选择回调 */
     onIconSelected(name) {

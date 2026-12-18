@@ -35,6 +35,13 @@ public class PanelLayoutController {
         return layoutService.detail(pageId);
     }
 
+    @ApiName("设计器上限")
+    @ApiPermission("custompanel-erp:layout:query")
+    @GetMapping("/limits")
+    public AjaxResult limits() {
+        return layoutService.limits();
+    }
+
     @ApiName("保存布局草稿")
     @ApiPermission("custompanel-erp:layout:add")
     @PostMapping("/save")

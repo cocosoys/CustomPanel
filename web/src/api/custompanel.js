@@ -59,6 +59,13 @@ export function executeInline(data) {
 export function layoutDetail(pageId) {
   return request({ url: '/panel/layout/detail/' + pageId, method: 'get' })
 }
+/**
+ * 设计器上限（后端 config.yml designer.max-fields / max-conf-bytes 的运行时值）。
+ * 前端只做展示与保存前预校验，唯一判定权在后端 save()；前端不自持阈值拷贝。
+ */
+export function layoutLimits() {
+  return request({ url: '/panel/layout/limits', method: 'get' })
+}
 export function saveLayout(data) {
   return request({ url: '/panel/layout/save', method: 'post', data })
 }

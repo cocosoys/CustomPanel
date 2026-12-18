@@ -15,7 +15,11 @@
         <java.version>1.8</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- 主插件版本：运行时由服务器提供，编译期引用其同版本构建产物 -->
-        <soys.version>1.4.1</soys.version>
+        <soys.version>1.5.2</soys.version>
+        <!-- MCERP 版本：与 ../MCERP 工程产物同版本（其 pom version 现为 1.5.2）。
+             单独抽属性，避免与 CustomPanel 自身 version（1.0-SNAPSHOT）混淆，
+             也避免再出现"声明 1.0-SNAPSHOT、工程只产 1.5.2"的路径漂移。 -->
+        <mcerp.version>1.5.2</mcerp.version>
     </properties>
 
     <build>
@@ -95,9 +99,15 @@
             <scope>provided</scope>
         </dependency>
 
-        <!-- SOYSHTTPOverMC 1.4.1：硬依赖（plugin.yml depend），运行时由服务器提供；
+        <!-- SOYSHTTPOverMC 1.5.2：硬依赖（plugin.yml depend），运行时由服务器提供；
              编译期引用其构建产物（1.12.2 shaded jar）。
-             提供 HTTP-over-MC 网关、注解式 API 注册、页面托管、ORM 与鉴权能力。 -->
+             提供 HTTP-over-MC 网关、注解式 API 注册、页面托管、ORM 与鉴权能力。
+             1.5.0 相对 1.4.1 的要点：契约新增 erpModuleId / erpModuleRoot 字段注入
+             （由 McerpExpansion#contractFields 声明，前端据此取模块标识与模块路由根），
+             以及身份/权限体系（identity 包）、上游转播 API 的增补。
+             1.5.1/1.5.2 要点：上游转播 TLS 校验与结构化 502；
+             登记变更主动失效 Web 内容缓存；新增扩展声明页（DeclaredPage）——
+             PanelExpansion.registerDeclaredPages() 声明 SPA 可打开页面。 -->
         <dependency>
             <groupId>com.github.cocosoys.mc</groupId>
             <artifactId>soyshttpovermc</artifactId>
@@ -107,15 +117,16 @@
         </dependency>
 
         <!-- MCERP：硬依赖（plugin.yml depend，定位为「纯 MCERP 模块」），运行时由服务器提供；
-             编译期引用其构建产物（shaded jar）。
-             面板的菜单、路由合成与侧边栏入口由 MCERP 中控提供，本插件经 McerpExpansion 登记。
+             编译期引用其构建产物（shaded jar，版本见 mcerp.version 属性）。
+             面板的菜单、路由合成与侧边栏入口由 MCERP 中控提供，本插件经 McerpExpansion 登记；
+             契约 erpModuleId / erpModuleRoot 亦由 MCERP 的 McerpExpansion#contractFields 统一声明。
              因 depend 已保证 MCERP 必在场，无需再写存在性探测与类加载隔离。 -->
         <dependency>
             <groupId>com.github.cocosoys.mc</groupId>
             <artifactId>MCERP</artifactId>
-            <version>1.0-SNAPSHOT</version>
+            <version>${mcerp.version}</version>
             <scope>system</scope>
-            <systemPath>${project.basedir}/../MCERP/target/MCERP-1.0-SNAPSHOT.jar</systemPath>
+            <systemPath>${project.basedir}/../MCERP/target/MCERP-${mcerp.version}.jar</systemPath>
         </dependency>
 
         <!-- Lombok：编译期注解处理（@Data 实体 / @CustomLog 日志），不打包 -->

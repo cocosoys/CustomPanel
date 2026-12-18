@@ -118,6 +118,11 @@ public class PanelExpansion extends McerpExpansion {
         return "CustomPanel-ERP";
     }
 
+    @Override
+    protected String permission() {
+        return "custompanel:erp:menu";
+    }
+
     /** 子应用目录段：保留横线——{@code NameSafe.path()} 会丢弃横线得到 {@code custompanelerp}。 */
     private static final String ERP_DIR_SEGMENT = "custompanel-erp";
 
@@ -172,6 +177,23 @@ public class PanelExpansion extends McerpExpansion {
     @Override
     protected String resourceRoot() {
         return "dist";
+    }
+
+    /**
+     * 扩展声明页（SOYS 1.5.2 新增）：把本插件前端 vue-router 承接的 SPA 页面登记到
+     * {@code WebRegistry.DeclaredPage}，供 {@code /soyshttp pages} 检索展示。
+     *
+     * <p>声明页不参与内容伺服/缓存/权限判定，路由能否真正打开仍由前端路由与
+     * {@code spaFallback}（history 深链回退 index.html）决定。route 不带
+     * {@code /web/plugins/CustomPanel} 前缀（框架自动补，最终 path 与菜单 component 同源）。</p>
+     *
+     * <p>只声明固定入口：{@code /view/:pageId} 为按页面实例动态打开的路由，不在此列。</p>
+     */
+    @Override
+    protected void registerDeclaredPages() {
+        declarePage("/" + ERP_DIR_SEGMENT + "/page", "自定义面板 · 页面管理");
+        declarePage("/" + ERP_DIR_SEGMENT + "/action", "自定义面板 · 动作管理");
+        declarePage("/" + ERP_DIR_SEGMENT + "/designer", "自定义面板 · 页面设计器");
     }
 
     /** 页面 URL 前缀：覆盖为 owner 插件名，与页面托管路径一致。 */

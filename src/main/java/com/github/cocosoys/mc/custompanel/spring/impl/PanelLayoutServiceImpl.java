@@ -63,6 +63,15 @@ public class PanelLayoutServiceImpl implements IPanelLayoutService {
     }
 
     @Override
+    public AjaxResult limits() {
+        // 键名与前端 designer 的读取一致；值一律取自 config.yml（未配置时用本类缺省兜底）
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("maxFields", maxFields());
+        data.put("maxConfBytes", maxConfBytes());
+        return AjaxResult.success(data);
+    }
+
+    @Override
     public AjaxResult save(PanelLayoutSaveRequest request, CredentialPresentation credential) {
         if (request == null || request.getPageId() == null) {
             return AjaxResult.error(t("custompanel.layout.missing-pageId", "缺少 pageId"));

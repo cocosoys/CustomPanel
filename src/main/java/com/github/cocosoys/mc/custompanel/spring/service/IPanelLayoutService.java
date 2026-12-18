@@ -13,6 +13,17 @@ public interface IPanelLayoutService {
     /** 按页面取当前生效布局（含一次性迁移），返回 LayoutVO。 */
     AjaxResult detail(Long pageId);
 
+    /**
+     * 设计器上限（config.yml designer.max-* 的运行时值）。
+     *
+     * <p>设计器前端需要知道「控件数上限」「布局字节上限」才能做保存前预校验。这两个值由
+     * config.yml 决定、管理员可改，前端不得自持一份拷贝——否则改配置后前端仍按旧值拦截。
+     * 故由此接口下发，前端只做展示与预校验，判定权仍在 {@link #save}。</p>
+     *
+     * @return {maxFields, maxConfBytes}
+     */
+    AjaxResult limits();
+
     /** 保存草稿（每次保存追加一个新 DRAFT 版本，版本递增）；字段数 / 大小按 config.yml 上限校验。 */
     AjaxResult save(PanelLayoutSaveRequest request, CredentialPresentation credential);
 

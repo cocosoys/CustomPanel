@@ -15,7 +15,8 @@
         <span v-if="layoutMeta.version" class="toolbar-meta">v{{ layoutMeta.version }} · {{ layoutMeta.status || 'DRAFT' }}</span>
       </div>
       <div class="toolbar-right">
-        <span class="limit-hint">{{ fieldCount }}/{{ maxFields }} 控件 · {{ confBytes }}/{{ maxConfBytes }} 字节</span>
+        <span v-if="maxFields != null" class="limit-hint">{{ fieldCount }}/{{ maxFields }} 控件 · {{ confBytes }}/{{ maxConfBytes }} 字节</span>
+        <span v-else class="limit-hint">{{ fieldCount }} 控件 · {{ confBytes }} 字节（上限未下发）</span>
         <el-button size="mini" icon="el-icon-view" :disabled="!fieldList.length" @click="openPreview">预览</el-button>
         <el-button size="mini" icon="el-icon-download" :disabled="!fieldList.length" @click="openExport">导出 SFC</el-button>
         <el-button size="mini" type="primary" icon="el-icon-upload2" :disabled="!pageId"
@@ -285,14 +286,12 @@ import { buildFormModel } from '@/utils/generator/adapter'
 // 设计器内部字段：不参与 Element 控件渲染（与 adapter.DESIGNER_META 对齐）
 const DESIGNER_META = ['__uid', '__config__', 'layout', 'showInList', 'required', 'regList', 'changeTag', 'document', 'tagIcon']
 import {
-  listPage, layoutDetail, saveLayout, publishLayout,
+  listPage, layoutDetail, saveLayout, publishLayout, layoutLimits,
   listEvent, addEvent, editEvent, removeEvent, listAction
 } from '@/api/custompanel'
 
-// 与后端 config.yml designer.* 默认值对齐（前端预校验，后端再校验一次）
-const MAX_FIELDS = 200
-const MAX_CONF_BYTES = 262144
-
+// 上限不在前端持有：后端 config.yml 的 designer.max-fields / max-conf-bytes 是唯一真源，
+// 进页面时由 /panel/layout/limits 下发（见 loadLimits）。未取到时不做预校验，交由后端 save() 判错。
 const TRIGGERS = [
   { value: 'onLoad', label: '页面加载' },
   { value: 'onChange', label: '值变化' },
@@ -319,8 +318,8 @@ export default {
       activeUid: undefined,
       rightTab: 'prop',
       layoutMeta: { version: 0, status: '' },
-      maxFields: MAX_FIELDS,
-      maxConfBytes: MAX_CONF_BYTES,
+      maxFields: null,      // 由 /panel/layout/limits 下发；null = 未取到，不预校验
+      maxConfBytes: null,
       // 事件
       eventList: [],
       triggerOptions: TRIGGERS,
@@ -375,11 +374,27 @@ export default {
   },
   created() {
     this.pageId = this.$route.query.pageId ? Number(this.$route.query.pageId) : undefined
+    this.loadLimits()
     this.loadPages()
     this.loadActions()
     if (this.pageId) this.loadLayout()
   },
   methods: {
+    /**
+     * 拉取后端上限（config.yml designer.max-*）。取不到时置 null：不拦截保存，由后端 save() 返回明确报错。
+     * 这样改配置只需改 config.yml + reload，前端无需重新打包。
+     */
+    loadLimits() {
+      layoutLimits().then(res => {
+        const d = res.data || {}
+        this.maxFields = typeof d.maxFields === 'number' ? d.maxFields : null
+        this.maxConfBytes = typeof d.maxConfBytes === 'number' ? d.maxConfBytes : null
+      }).catch(() => {
+        this.maxFields = null
+        this.maxConfBytes = null
+        console.warn('[CustomPanel] 设计器上限未取到，本次不做前端预校验，保存由后端判定')
+      })
+    },
     emptyEvent() {
       return {
         eventId: null, __uid: null, name: '', trigger: 'onLoad', targetKey: '',
@@ -495,14 +510,17 @@ export default {
       })
     },
     checkLimits() {
-      if (this.fieldCount > this.maxFields) {
+      // 上限未下发（接口失败）时不拦截，后端 save() 会用同一份 config 值判定并返回可读错误
+      if (this.maxFields != null && this.fieldCount > this.maxFields) {
         this.$message.error('控件数超限：' + this.fieldCount + ' > ' + this.maxFields)
         return false
       }
-      const bytes = new Blob([JSON.stringify(this.serializeFields())]).size
-      if (bytes > this.maxConfBytes) {
-        this.$message.error('布局数据超限：' + bytes + ' > ' + this.maxConfBytes + ' 字节')
-        return false
+      if (this.maxConfBytes != null) {
+        const bytes = new Blob([JSON.stringify(this.serializeFields())]).size
+        if (bytes > this.maxConfBytes) {
+          this.$message.error('布局数据超限：' + bytes + ' > ' + this.maxConfBytes + ' 字节')
+          return false
+        }
       }
       return true
     },
