@@ -6,6 +6,10 @@ import com.dlz.db.annotation.TableName;
 import com.github.cocosoys.mc.soyshttpovermc.spring.entity.BaseEntity;
 import lombok.Data;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * 自定义面板动作定义（panel_action 表）：页面按钮触发的动作元数据。
  *
@@ -13,8 +17,8 @@ import lombok.Data;
  * 与 Controller 上的 {@code ControllerPermScanner} 自动按钮互为补充：
  * 前者面向内置端点，本表面向「服主自己在配置里声明的动作」。</p>
  *
- * <p>合法动作类型见 {@link ActionType}。本批次只落地动作定义的 CRUD，
- * 执行引擎（命令派发 / HTTP 回调）在后续批次接入。</p>
+ * <p>合法动作类型见 {@link ActionType}；执行由 {@code PanelActionServiceImpl}
+ * 同步完成（COMMAND 主线程派发、HTTP 出站请求、INTERNAL 本地接口调用）。</p>
  */
 @TableName("panel_action")
 @Data
@@ -36,13 +40,13 @@ public class PanelAction extends BaseEntity {
     /** 动作类型（见 {@link ActionType}） */
     private String actionType;
 
-    /** 动作目标（命令串 / URL / 内部处理器名） */
+    /** 动作目标（控制台命令串 / http(s) URL / 本地接口路径，均支持 {key} 占位符） */
     private String actionTarget;
 
     /** 是否需要二次确认（0 否 / 1 是） */
     private String confirm;
 
-    /** 触发所需权限节点（可空 = 沿用页面权限）；配置后由执行引擎在动作执行前校验（{@code ':' ≡ '.'}） */
+    /** 触发所需额外权限节点（可空 = 不额外校验动作级权限，仅校验端点权限 action:execute；{@code ':' 按 '.'} 传给权限服务） */
     private String permission;
 
     /** 排序号（升序） */
@@ -52,7 +56,7 @@ public class PanelAction extends BaseEntity {
     private String remark;
 
     /**
-     * 动作类型常量：与 {@link #actionType} 字段取值一一对应。
+     * 动作类型常量与白名单单源：与 {@link #actionType} 字段取值一一对应。
      */
     public static final class ActionType {
 
@@ -60,10 +64,18 @@ public class PanelAction extends BaseEntity {
         public static final String COMMAND = "COMMAND";
         /** 回调外部 HTTP */
         public static final String HTTP = "HTTP";
-        /** 调用插件内部处理器 */
+        /** 调用插件内部处理器（已注册本地 API） */
         public static final String INTERNAL = "INTERNAL";
 
+        private static final List<String> VALUES = Collections.unmodifiableList(Arrays.asList(
+                COMMAND, HTTP, INTERNAL));
+
         private ActionType() {
+        }
+
+        /** 全部合法动作类型（只读列表，供后端校验与下拉选项下发共用）。 */
+        public static List<String> values() {
+            return VALUES;
         }
 
         /**
@@ -73,7 +85,7 @@ public class PanelAction extends BaseEntity {
          * @return true=属于内置类型之一
          */
         public static boolean valid(String type) {
-            return COMMAND.equals(type) || HTTP.equals(type) || INTERNAL.equals(type);
+            return VALUES.contains(type);
         }
     }
 }

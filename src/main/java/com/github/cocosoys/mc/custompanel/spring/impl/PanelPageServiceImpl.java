@@ -2,6 +2,7 @@ package com.github.cocosoys.mc.custompanel.spring.impl;
 
 import static com.github.cocosoys.mc.custompanel.i18n.PanelI18n.t;
 
+import com.github.cocosoys.mc.custompanel.config.PanelEnums;
 import com.github.cocosoys.mc.custompanel.managed.ManagedEntityRegistry;
 import com.github.cocosoys.mc.custompanel.spring.entity.PanelEvent;
 import com.github.cocosoys.mc.custompanel.spring.entity.PanelField;
@@ -92,6 +93,11 @@ public class PanelPageServiceImpl implements IPanelPageService {
     }
 
     @Override
+    public AjaxResult storeModes() {
+        return AjaxResult.success(PanelEnums.storeModeOptions());
+    }
+
+    @Override
     public AjaxResult detail(Long pageId) {
         PanelPage p = pageId == null ? null : DATA.get(PanelPage.class, pageId);
         if (p == null) {
@@ -116,7 +122,8 @@ public class PanelPageServiceImpl implements IPanelPageService {
         String mode = page.getStoreMode() == null || page.getStoreMode().trim().isEmpty()
                 ? PanelPage.StoreMode.FREE : page.getStoreMode().trim().toUpperCase();
         if (!PanelPage.StoreMode.valid(mode)) {
-            return AjaxResult.error(t("custompanel.page.store-mode-invalid", "存储模式非法（仅支持 MANAGED / FREE）"));
+            return AjaxResult.error(t("custompanel.page.store-mode-invalid", "存储模式非法（仅支持 {0}）",
+                        String.join(" / ", PanelPage.StoreMode.values())));
         }
         if (PanelPage.StoreMode.MANAGED.equals(mode)
                 && (page.getEntityName() == null || page.getEntityName().trim().isEmpty())) {
@@ -143,7 +150,7 @@ public class PanelPageServiceImpl implements IPanelPageService {
         p.setCreateBy(PanelAuth.currentPlayer(credential));
         DATA.insert(p);
         log.infoT("custompanel.log.page-added", "页面已新增 -> {0}", key);
-        return AjaxResult.success(t("custompanel.common.add-success", "新增成功"));
+        return AjaxResult.success(t("custompanel.common.add-success", "新增成功"), null);
     }
 
     @Override
@@ -172,7 +179,8 @@ public class PanelPageServiceImpl implements IPanelPageService {
         if (page.getStoreMode() != null && !page.getStoreMode().trim().isEmpty()) {
             String mode = page.getStoreMode().trim().toUpperCase();
             if (!PanelPage.StoreMode.valid(mode)) {
-                return AjaxResult.error(t("custompanel.page.store-mode-invalid", "存储模式非法（仅支持 MANAGED / FREE）"));
+                return AjaxResult.error(t("custompanel.page.store-mode-invalid", "存储模式非法（仅支持 {0}）",
+                        String.join(" / ", PanelPage.StoreMode.values())));
             }
             p.setStoreMode(mode);
         }
@@ -205,7 +213,7 @@ public class PanelPageServiceImpl implements IPanelPageService {
         p.setUpdateTime(new Date());
         p.setUpdateBy(PanelAuth.currentPlayer(credential));
         DATA.updateById(p);
-        return AjaxResult.success(t("custompanel.common.edit-success", "修改成功"));
+        return AjaxResult.success(t("custompanel.common.edit-success", "修改成功"), null);
     }
 
     @Override
@@ -239,7 +247,7 @@ public class PanelPageServiceImpl implements IPanelPageService {
         log.infoT("custompanel.log.page-removed",
                 "页面已删除 -> 布局 {0} 条，事件 {1} 条，动作 {2} 条，记录 {3} 条，旧字段 {4} 条",
                 layouts, events, actions, records, fields);
-        return AjaxResult.success(t("custompanel.common.delete-success", "删除成功"));
+        return AjaxResult.success(t("custompanel.common.delete-success", "删除成功"), null);
     }
 
     @Override
@@ -277,45 +285,66 @@ public class PanelPageServiceImpl implements IPanelPageService {
         return n;
     }
 
-    /** RuoYi 控件 conf → FieldDefVO：schema 的 fields 由 layout.fieldsJson 派生（单源）。 */
+    /** RuoYi 控件 conf → FieldDefVO：schema 的 fields 由 layout.fieldsJson 派生（单源，拍平遗留容器并排除按钮等非数据控件）。 */
     private static List<FieldDefVO> fieldsFromConf(Long pageId, String fieldsJson) {
         List<FieldDefVO> out = new ArrayList<>();
         if (fieldsJson == null || fieldsJson.trim().isEmpty()) {
             return out;
         }
+        List<Map<String, Object>> leaves = new ArrayList<>();
         try {
-            List<Object> arr = JsonReader.parseArray(fieldsJson);
-            if (arr == null) {
-                return out;
-            }
-            for (Object item : arr) {
-                Map<String, Object> conf = asMap(item);
-                if (conf == null) {
-                    continue;
-                }
-                Object vModel = conf.get("vModel");
-                if (vModel == null) {
-                    continue;
-                }
-                FieldDefVO f = new FieldDefVO();
-                f.setPageId(pageId);
-                f.setFieldKey(String.valueOf(vModel));
-                Object label = conf.get("label");
-                f.setFieldName(label == null ? String.valueOf(vModel) : String.valueOf(label));
-                f.setFieldType(fieldTypeOf(conf));
-                f.setRequired(flagOf(conf.get("required")));
-                Object def = conf.get("defaultValue");
-                f.setDefaultValue(def == null ? "" : String.valueOf(def));
-                f.setOptions(optionsOf(conf.get("options")));
-                f.setShowInList(flagOf(conf.get("showInList")));
-                f.setSortOrder(intOf(conf.get("sortOrder"), out.size()));
-                out.add(f);
-            }
+            collectLeafConfs(JsonReader.parseArray(fieldsJson), leaves);
         } catch (Exception ignored) {
             // 脏 JSON 不阻断整个 schema：按空字段降级，设计器重新保存即可修复
+            leaves.clear();
+        }
+        for (Map<String, Object> conf : leaves) {
+            Object vModel = conf.get("vModel");
+            if (vModel == null || String.valueOf(vModel).trim().isEmpty()) {
+                continue;
+            }
+            FieldDefVO f = new FieldDefVO();
+            f.setPageId(pageId);
+            f.setFieldKey(String.valueOf(vModel));
+            Object label = conf.get("label");
+            f.setFieldName(label == null ? String.valueOf(vModel) : String.valueOf(label));
+            f.setFieldType(fieldTypeOf(conf));
+            f.setRequired(flagOf(conf.get("required")));
+            Object def = conf.get("defaultValue");
+            f.setDefaultValue(def == null ? "" : String.valueOf(def));
+            f.setOptions(optionsOf(conf.get("options")));
+            f.setShowInList(flagOf(conf.get("showInList")));
+            f.setSortOrder(intOf(conf.get("sortOrder"), out.size()));
+            out.add(f);
         }
         out.sort(Comparator.comparing(FieldDefVO::getSortOrder, Comparator.nullsLast(Integer::compareTo)));
         return out;
+    }
+
+    /**
+     * 递归收集数据叶子控件：含 {@code children} 列表的容器（如遗留 rowFormItem）展开子项不自身占字段位；
+     * {@code el-button} 虽有 vModel（仅作点击事件标识），但不属于数据字段，不进入 schema.fields。
+     */
+    @SuppressWarnings("unchecked")
+    private static void collectLeafConfs(List<Object> items, List<Map<String, Object>> leaves) {
+        if (items == null) {
+            return;
+        }
+        for (Object item : items) {
+            Map<String, Object> conf = asMap(item);
+            if (conf == null) {
+                continue;
+            }
+            Object children = conf.get("children");
+            if (children instanceof List) {
+                collectLeafConfs((List<Object>) children, leaves);
+                continue;
+            }
+            if ("el-button".equals(String.valueOf(conf.get("tag")))) {
+                continue;
+            }
+            leaves.add(conf);
+        }
     }
 
     /** 控件 tag → 旧字段类型（保持 FieldDefVO 既有契约，供旧渲染器与分析工具读取）。 */

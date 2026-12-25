@@ -3,6 +3,7 @@ package com.github.cocosoys.mc.custompanel.spring.impl;
 import static com.github.cocosoys.mc.custompanel.i18n.PanelI18n.t;
 
 import com.github.cocosoys.mc.custompanel.CustomPanel;
+import com.github.cocosoys.mc.custompanel.config.PanelConfig;
 import com.github.cocosoys.mc.custompanel.spring.entity.PanelAction;
 import com.github.cocosoys.mc.custompanel.spring.entity.PanelEvent;
 import com.github.cocosoys.mc.custompanel.spring.entity.PanelPage;
@@ -28,7 +29,7 @@ import java.util.List;
  *
  * <p><b>安全边界</b>：{@code trigger} 五类白名单；{@code inlineType} 仅 HTTP / INTERNAL，
  * COMMAND 不在此列——命令必须绑定已有 action（{@code actionId} 必须指向真实存在的记录）。
- * 内联命令模板长度由 config.yml {@code designer.max-inline-target-bytes} 约束，代码仅兜底缺省值。</p>
+ * 内联命令模板长度由 config.yml {@code designer.max-inline-target-bytes} 约束，兜底值见 {@link PanelConfig}。</p>
  *
  * <p>内联优先：{@code inlineType} 非空走内联，否则走 {@code actionId}；二者皆空拒绝落库，
  * 避免产生永远不会触发的死事件。</p>
@@ -38,9 +39,6 @@ import java.util.List;
  */
 @CustomLog
 public class PanelEventServiceImpl implements IPanelEventService {
-
-    /** config.yml 未配置时的兜底值（4 KiB） */
-    private static final int DEFAULT_MAX_INLINE_TARGET_BYTES = 4096;
 
     private final CustomPanel plugin;
 
@@ -91,8 +89,8 @@ public class PanelEventServiceImpl implements IPanelEventService {
         e.setCreateBy(PanelAuth.currentPlayer(credential));
         DATA.insert(e);
         log.infoT("custompanel.log.event-saved", "事件已新增 -> pageId {0}, trigger {1}, targetKey {2}",
-                e.getPageId(), e.getTrigger(), e.getTargetKey());
-        return AjaxResult.success(t("custompanel.common.add-success", "新增成功"));
+                e.getPageId(), e.getTrigger(), String.valueOf(e.getTargetKey()));
+        return AjaxResult.success(t("custompanel.common.add-success", "新增成功"), toVO(e));
     }
 
     @Override
@@ -104,7 +102,8 @@ public class PanelEventServiceImpl implements IPanelEventService {
         if (current == null) {
             return AjaxResult.error(t("custompanel.event.not-found", "事件不存在"));
         }
-        // 非空覆盖合并：请求未携带的字段沿用原记录，避免前端局部更新误清空
+        // 设计器提交完整表单（带必填 trigger）时：targetKey/conditionJson/actionId/inlineType/inlineTarget
+        // 允许显式置 null（解绑/清空必须生效）；不带 trigger 的局部补丁（如只切 enabled）保留原绑定。
         PanelEvent merged = merge(current, event);
         AjaxResult invalid = validate(merged);
         if (invalid != null) {
@@ -116,8 +115,8 @@ public class PanelEventServiceImpl implements IPanelEventService {
         current.setUpdateBy(PanelAuth.currentPlayer(credential));
         DATA.updateById(current);
         log.infoT("custompanel.log.event-saved", "事件已修改 -> eventId {0}, trigger {1}, targetKey {2}",
-                eventId, current.getTrigger(), current.getTargetKey());
-        return AjaxResult.success(t("custompanel.common.edit-success", "修改成功"));
+                eventId, current.getTrigger(), String.valueOf(current.getTargetKey()));
+        return AjaxResult.success(t("custompanel.common.edit-success", "修改成功"), toVO(current));
     }
 
     @Override
@@ -134,7 +133,7 @@ public class PanelEventServiceImpl implements IPanelEventService {
                 DATA.deleteById(PanelEvent.class, eid);
             }
         }
-        return AjaxResult.success(t("custompanel.common.delete-success", "删除成功"));
+        return AjaxResult.success(t("custompanel.common.delete-success", "删除成功"), null);
     }
 
     @Override
@@ -180,13 +179,14 @@ public class PanelEventServiceImpl implements IPanelEventService {
         }
         if (e.getTrigger() == null || !PanelEvent.Trigger.valid(e.getTrigger())) {
             return AjaxResult.error(t("custompanel.event.trigger-invalid",
-                    "触发时机非法（onLoad/onChange/onClick/beforeSubmit/afterSubmit）"));
+                    "触发时机非法（{0}）", String.join(" / ", PanelEvent.Trigger.values())));
         }
         String inlineType = trimToNull(e.getInlineType());
         String inlineTarget = e.getInlineTarget();
         boolean hasInlineTarget = inlineTarget != null && !inlineTarget.trim().isEmpty();
         if (inlineType != null && !PanelEvent.InlineType.valid(inlineType)) {
-            return AjaxResult.error(t("custompanel.event.inline-type-invalid", "内联类型非法（仅 HTTP / INTERNAL）"));
+            return AjaxResult.error(t("custompanel.event.inline-type-invalid", "内联类型非法（仅 {0}）",
+                    String.join(" / ", PanelEvent.InlineType.values())));
         }
         if (hasInlineTarget && inlineType == null) {
             return AjaxResult.error(t("custompanel.event.inline-type-missing", "填写内联命令时必须选择内联类型"));
@@ -211,7 +211,9 @@ public class PanelEventServiceImpl implements IPanelEventService {
         String condition = trimToNull(e.getConditionJson());
         if (condition != null) {
             try {
-                JsonReader.parseObject(condition);
+                if (!(JsonReader.parse(condition) instanceof java.util.Map)) {
+                    return AjaxResult.error(t("custompanel.event.condition-invalid", "条件 JSON 格式非法"));
+                }
             } catch (Exception ex) {
                 return AjaxResult.error(t("custompanel.event.condition-invalid", "条件 JSON 格式非法"));
             }
@@ -219,7 +221,13 @@ public class PanelEventServiceImpl implements IPanelEventService {
         return null;
     }
 
-    /** 合并：请求字段非空才覆盖（trigger / enabled 同此规则）。 */
+    /**
+     * 合并：{@code pageId/name/priority/enabled} 非空才覆盖。
+     * 必填字段 {@code trigger} 非空视为「设计器全量表单提交」，此时五个可空配置项
+     * （targetKey / conditionJson / actionId / inlineType / inlineTarget）一律以 patch 为准，
+     * 否则用户从内联切换为绑定动作、或把目标组件改回页面级时，旧值永远清不掉；
+     * {@code trigger} 为空视为局部补丁（如只切 enabled），保留原有五个可空配置项避免误清绑定。
+     */
     private static PanelEvent merge(PanelEvent current, PanelEvent patch) {
         PanelEvent out = new PanelEvent();
         copyEditable(current, out);
@@ -230,29 +238,22 @@ public class PanelEventServiceImpl implements IPanelEventService {
             if (trimToNull(patch.getName()) != null) {
                 out.setName(patch.getName());
             }
-            if (trimToNull(patch.getTrigger()) != null) {
+            boolean fullForm = trimToNull(patch.getTrigger()) != null;
+            if (fullForm) {
                 out.setTrigger(patch.getTrigger());
-            }
-            if (trimToNull(patch.getTargetKey()) != null) {
-                out.setTargetKey(patch.getTargetKey());
-            }
-            if (trimToNull(patch.getConditionJson()) != null) {
-                out.setConditionJson(patch.getConditionJson());
-            }
-            if (patch.getActionId() != null) {
-                out.setActionId(patch.getActionId());
-            }
-            if (trimToNull(patch.getInlineType()) != null) {
-                out.setInlineType(patch.getInlineType());
-            }
-            if (patch.getInlineTarget() != null) {
-                out.setInlineTarget(patch.getInlineTarget());
             }
             if (patch.getPriority() != null) {
                 out.setPriority(patch.getPriority());
             }
             if (trimToNull(patch.getEnabled()) != null) {
                 out.setEnabled(patch.getEnabled());
+            }
+            if (fullForm) {
+                out.setTargetKey(patch.getTargetKey());
+                out.setConditionJson(patch.getConditionJson());
+                out.setActionId(patch.getActionId());
+                out.setInlineType(patch.getInlineType());
+                out.setInlineTarget(patch.getInlineTarget());
             }
         }
         return out;
@@ -290,8 +291,9 @@ public class PanelEventServiceImpl implements IPanelEventService {
     }
 
     private int maxInlineTargetBytes() {
-        return plugin == null ? DEFAULT_MAX_INLINE_TARGET_BYTES
-                : plugin.getConfig().getInt("designer.max-inline-target-bytes", DEFAULT_MAX_INLINE_TARGET_BYTES);
+        return plugin == null ? PanelConfig.DEFAULT_MAX_INLINE_TARGET_BYTES
+                : plugin.getConfig().getInt(PanelConfig.KEY_MAX_INLINE_TARGET_BYTES,
+                        PanelConfig.DEFAULT_MAX_INLINE_TARGET_BYTES);
     }
 
     private static EventVO toVO(PanelEvent e) {

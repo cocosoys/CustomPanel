@@ -6,6 +6,10 @@ import com.dlz.db.annotation.TableName;
 import com.github.cocosoys.mc.soyshttpovermc.spring.entity.BaseEntity;
 import lombok.Data;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * 自定义面板页面定义（panel_page 表）：配置驱动的元数据载体。
  *
@@ -57,7 +61,7 @@ public class PanelPage extends BaseEntity {
     private String remark;
 
     /**
-     * 存储模式常量：与 {@link #storeMode} 字段取值一一对应。
+     * 存储模式常量与白名单单源：与 {@link #storeMode} 字段取值一一对应。
      */
     public static final class StoreMode {
 
@@ -67,7 +71,15 @@ public class PanelPage extends BaseEntity {
         /** 自由模式：通用行存储。 */
         public static final String FREE = "FREE";
 
+        private static final List<String> VALUES = Collections.unmodifiableList(Arrays.asList(
+                FREE, MANAGED));
+
         private StoreMode() {
+        }
+
+        /** 全部合法存储模式（只读列表，默认 FREE 排在首位）。 */
+        public static List<String> values() {
+            return VALUES;
         }
 
         /**
@@ -77,7 +89,7 @@ public class PanelPage extends BaseEntity {
          * @return true=MANAGED 或 FREE
          */
         public static boolean valid(String mode) {
-            return MANAGED.equals(mode) || FREE.equals(mode);
+            return VALUES.contains(mode);
         }
     }
 }

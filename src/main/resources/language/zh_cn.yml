@@ -21,24 +21,43 @@ custompanel.page.key-empty: 页面标识不能为空
 custompanel.page.name-empty: 页面名称不能为空
 custompanel.page.key-exists: 页面标识已存在
 custompanel.page.missing-pageId: 缺少 pageId
-custompanel.page.store-mode-invalid: 存储模式非法（仅支持 MANAGED / FREE）
+custompanel.page.store-mode-invalid: "存储模式非法（仅支持 {0}）"
 custompanel.page.managed-need-entity: 托管模式必须指定绑定实体
 
 # ---------- 记录管理（自由模式通用行存储） ----------
 custompanel.record.not-found: 记录不存在
 custompanel.record.missing-recordId: 缺少 recordId
 custompanel.record.data-empty: 数据内容不能为空
+custompanel.record.data-json-invalid: 数据内容必须是合法的 JSON 对象
 custompanel.record.page-not-free: 仅自由模式页面可写入记录
 
 # ---------- 动作定义 ----------
+custompanel.action.key-empty: 动作键不能为空
+custompanel.action.name-empty: 动作名称不能为空
+custompanel.action.missing-actionId: 缺少 actionId
+custompanel.action.not-found: 动作不存在
+custompanel.action.type-invalid: "动作类型非法（{0}）"
 custompanel.action.key-exists: 动作键已存在（同页面内不可重复）
 custompanel.action.target-empty: 动作目标不能为空
+custompanel.action.referenced-by-events: "动作已被 {0} 个事件引用，请先解绑或删除对应事件"
 custompanel.action.execute-queued: 动作已派发执行
 custompanel.action.http-url-invalid: HTTP 动作目标必须是 http/https URL
 custompanel.action.http-url-blocked: HTTP 动作目标被安全策略拒绝（内网/环回地址）
 custompanel.action.internal-path-invalid: INTERNAL 动作目标必须是 / 开头的逻辑路径
 custompanel.action.permission-denied: 无执行该动作的权限
 custompanel.action.permission-service-unavailable: 权限服务不可用，无法校验动作权限
+custompanel.action.client-unavailable: HTTP 客户端不可用（SOYSHTTPOverMC 未就绪）
+custompanel.action.command-timeout: "命令执行超时（超过 {0} 秒）"
+custompanel.action.command-failed: "命令执行异常：{0}"
+custompanel.action.command-rejected: "命令未生效（未知命令或被取消）：{0}"
+custompanel.action.command-success: "命令已执行：{0}"
+custompanel.action.http-error: "HTTP 请求异常：{0}"
+custompanel.action.http-success: "HTTP 调用成功（状态码 {0}）"
+custompanel.action.http-upstream-failed: "外部 HTTP 返回状态码 {0}：{1}"
+custompanel.action.internal-route-not-found: "内部接口不存在或方法不匹配：{0} {1}"
+custompanel.action.internal-call-failed: "内部接口调用失败：{0}"
+custompanel.action.internal-empty-result: 内部接口无返回结果（可能路由不存在或方法不匹配）
+custompanel.action.executed: 动作已执行
 
 # ---------- Schema 聚合 ----------
 custompanel.schema.not-found: 页面定义不存在
@@ -69,13 +88,15 @@ custompanel.layout.not-found: 布局不存在
 custompanel.layout.too-many-fields: 控件数超限（上限 {0}，当前 {1}）
 custompanel.layout.conf-too-large: 布局数据超限（上限 {0} 字节，当前 {1}）
 custompanel.layout.publish-success: 发布成功
+custompanel.layout.draft-saved: 草稿已保存（未发布）
+custompanel.layout.conf-json-invalid: 布局或字段 JSON 格式非法
 
 # ---------- 页面设计器 · 事件绑定 ----------
 custompanel.event.not-found: 事件不存在
 custompanel.event.missing-eventId: 缺少 eventId
 custompanel.event.empty: 事件内容不能为空
-custompanel.event.trigger-invalid: 触发时机非法（onLoad/onChange/onClick/beforeSubmit/afterSubmit）
-custompanel.event.inline-type-invalid: 内联类型非法（仅 HTTP / INTERNAL）
+custompanel.event.trigger-invalid: "触发时机非法（{0}）"
+custompanel.event.inline-type-invalid: "内联类型非法（仅 {0}）"
 custompanel.event.inline-type-missing: 填写内联命令时必须选择内联类型
 custompanel.event.inline-target-empty: 内联类型已选，内联命令不能为空
 custompanel.event.inline-target-too-large: 内联命令超限（上限 {0} 字节，当前 {1}）
@@ -85,7 +106,7 @@ custompanel.event.condition-invalid: 条件 JSON 格式非法
 
 # ---------- 页面设计器 · 内联命令 ----------
 custompanel.inline.empty: 内联命令请求不能为空
-custompanel.inline.type-invalid: 内联类型非法（仅 HTTP / INTERNAL，COMMAND 必须绑定已有动作）
+custompanel.inline.type-invalid: "内联类型非法（仅 {0}，COMMAND 动作请通过绑定动作执行）"
 custompanel.inline.target-too-large: 内联命令超限（上限 {0} 字节，当前 {1}）
 
 # ---------- 页面设计器 · 日志 ----------
@@ -93,4 +114,4 @@ custompanel.log.layout-saved: 布局草稿已保存 -> pageId {0}, version {1}
 custompanel.log.layout-published: 布局已发布 -> pageId {0}, version {1}
 custompanel.log.layout-migrated: 旧字段已迁移为布局 -> pageId {0}, 字段 {1} 条
 custompanel.log.event-saved: 事件已保存 -> pageId {0}, trigger {1}, targetKey {2}
-custompanel.log.inline-executed: 内联命令已派发 -> type {0}, target {1}, pageId {2}
+custompanel.log.inline-executed: 内联命令已执行 -> type {0}, target {1}, pageId {2}

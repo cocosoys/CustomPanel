@@ -14,12 +14,13 @@ export const isWujie = typeof window !== 'undefined' && !!window.__POWERED_BY_WU
 const Layout = isWujie ? EmptyLayout : RealLayout
 
 /**
- * 模块路由根：由契约 pageBase / pluginsPrefix 派生的 owner 插件标识，再按本项目
- * 「插件名 + -ERP」规范得到 ERP 模块标识，末段与 PanelExpansion.pageDirRoot() 一致
- * （custompanel-erp）。详见 soys/context.js 的 moduleRoot / moduleMatchPath 说明。
+ * 本地子应用页面路由根（/custompanel-erp）：来自 soysContext.moduleRoot，
+ * 它是 src/soys/context.js 中的本地常量，值与后端 PanelExpansion.pageDirRoot() 的目录段一致（保留横线），
+ * 不由契约字段派生，用于路由注册与页面跳转。
  *
- * 注意：MCERP 下发的模块 path 是 /custompanelerp（safeName 丢横线），与本路由根不同源；
- * 匹配与重写由 router/menuAdapter.js 的 pickModuleTree 负责。
+ * 注意：MCERP 模块路由根走契约字段 erpModuleRoot（/custompanelerp，NameSafe.path(identifier)），
+ * 在 soysContext 中暴露为 moduleMatchPath，与本地路由根不同源；
+ * 后端菜单树的模块匹配与根 path 重写由 router/menuAdapter.js 负责。详见 soys/context.js 顶部说明。
  */
 const moduleRoot = soysContext.moduleRoot
 

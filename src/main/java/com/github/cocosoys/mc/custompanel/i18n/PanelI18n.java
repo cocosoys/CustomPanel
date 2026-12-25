@@ -38,12 +38,15 @@ public final class PanelI18n {
         if (plugin == null) {
             return;
         }
-        try {
-            plugin.saveResource("language/zh_cn.yml", false);
-        } catch (IllegalArgumentException e) {
-            // jar 内无该资源（异常情况）：跳过释放，后续注册仍可用已存在的文件
-        }
         File folder = new File(plugin.getDataFolder(), "language");
+        File localFile = new File(folder, "zh_cn.yml");
+        if (!localFile.isFile()) {
+            try {
+                plugin.saveResource("language/zh_cn.yml", false);
+            } catch (IllegalArgumentException e) {
+                // jar 内无该资源（异常情况）：跳过释放，后续注册仍可用已存在的文件
+            }
+        }
         I18n.registerLanguageSource(
                 Platforms.getOrNull(), SOURCE_NAME, SOURCE_DESC, LANGUAGE, folder.getAbsolutePath());
     }

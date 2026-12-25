@@ -45,6 +45,13 @@ public class PanelPageController {
         return pageService.list(pageNum, pageSize, pageKey, pageName, storeMode);
     }
 
+    @ApiName("存储模式选项")
+    @ApiPermission("custompanel-erp:page:list")
+    @GetMapping("/store-modes")
+    public AjaxResult storeModes() {
+        return pageService.storeModes();
+    }
+
     @ApiName("页面定义聚合（Schema）")
     @ApiPermission("custompanel-erp:page:query")
     @GetMapping("/schema/{pageId}")

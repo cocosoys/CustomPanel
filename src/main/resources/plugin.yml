@@ -98,3 +98,6 @@ permissions:
   custompanel-erp.event.remove:
     description: 删除事件
     default: op
+  "custompanel:erp:menu":
+    description: CustomPanel 菜单
+    default: op

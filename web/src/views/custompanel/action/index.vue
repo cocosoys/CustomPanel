@@ -44,9 +44,9 @@
       </el-table-column>
       <el-table-column label="动作键" align="center" prop="actionKey" width="120" />
       <el-table-column label="动作名称" align="center" prop="actionName" width="150" />
-      <el-table-column label="类型" align="center" prop="actionType" width="100">
+      <el-table-column label="类型" align="center" prop="actionType" width="120">
         <template slot-scope="scope">
-          <el-tag :type="typeTag(scope.row.actionType)">{{ scope.row.actionType }}</el-tag>
+          <el-tag :type="typeTag(scope.row.actionType)">{{ typeLabel(scope.row.actionType) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="动作目标" align="center" prop="actionTarget" show-overflow-tooltip />
@@ -56,7 +56,11 @@
           <el-tag v-else type="info">否</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="权限" align="center" prop="permission" width="180" show-overflow-tooltip />
+      <el-table-column label="权限" align="center" prop="permission" width="180" show-overflow-tooltip>
+        <template slot-scope="scope">
+          <span>{{ scope.row.permission || '不额外限制' }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="排序" align="center" prop="sortOrder" width="70" />
       <el-table-column label="操作" align="center" width="140" class-name="small-padding fixed-width">
         <template slot-scope="scope">
@@ -70,7 +74,7 @@
                 :limit.sync="queryParams.pageSize" @pagination="getList" />
 
     <!-- 新增 / 修改对话框 -->
-    <el-dialog :title="title" :visible.sync="open" width="600px" append-to-body>
+    <el-dialog :title="title" :visible.sync="open" width="620px" append-to-body>
       <el-form ref="form" :model="form" :rules="rules" label-width="110px">
         <el-form-item label="所属页面" prop="pageId">
           <el-select v-model="form.pageId" placeholder="请选择所属页面" filterable style="width: 100%">
@@ -86,14 +90,12 @@
         </el-form-item>
         <el-form-item label="动作类型" prop="actionType">
           <el-select v-model="form.actionType" style="width: 100%">
-            <el-option label="后台命令 COMMAND" value="COMMAND" />
-            <el-option label="HTTP 回调 HTTP" value="HTTP" />
-            <el-option label="内部处理器 INTERNAL" value="INTERNAL" />
+            <el-option v-for="t in typeOptions" :key="t.value" :label="t.label + ' ' + t.value" :value="t.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="动作目标" prop="actionTarget">
-          <el-input v-model="form.actionTarget"
-                    placeholder="命令串 / URL / 内部处理器名（执行引擎后续批次接入）" />
+          <el-input v-model="form.actionTarget" :placeholder="targetPlaceholder" />
+          <div class="form-tip">{{ targetTip }}</div>
         </el-form-item>
         <el-form-item label="二次确认" prop="confirm">
           <el-radio-group v-model="form.confirm">
@@ -102,7 +104,8 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item label="权限标识" prop="permission">
-          <el-input v-model="form.permission" placeholder="触发所需权限（空 = 沿用页面权限）" />
+          <el-input v-model="form.permission" placeholder="权限节点（留空 = 不额外限制；持有执行接口权限者均可触发）" />
+          <div class="form-tip">权限节点中的英文冒号与点号等价（如 custompanel:xxx 与 custompanel.xxx 均识别）；后台控制台命令请设置严格权限节点。</div>
         </el-form-item>
         <el-form-item label="排序号" prop="sortOrder">
           <el-input-number v-model="form.sortOrder" :min="0" controls-position="right" style="width: 180px" />
@@ -120,8 +123,24 @@
 </template>
 
 <script>
-import { listPage } from '@/api/custompanel'
-import { listAction, getAction, addAction, editAction, removeAction } from '@/api/custompanel'
+import { listPage, listAction, getAction, addAction, editAction, removeAction } from '@/api/custompanel'
+import { actionTypeOptions as fetchActionTypeOptions } from '@/api/custompanel'
+
+/** 各类型动作目标的填写提示（仅文案提示，动作类型取值以接口下发为准） */
+const TARGET_HINTS = {
+  COMMAND: {
+    placeholder: '后台控制台命令（可带或不带前导 /），如 give {player} minecraft:diamond 1',
+    tip: '在主线程同步执行并返回真实结果（超时 10 秒；未知命令或取消返回失败）；支持 {fieldKey} 原样插值，{player}/{operator}/{pageId} 由服务端按当前凭证覆盖。'
+  },
+  HTTP: {
+    placeholder: 'http:// 或 https:// 地址，可加方法头（默认 GET），如 POST https://example.com/hook?name={name}',
+    tip: 'URL 中 {fieldKey} 替换值自动做 UTF-8 URL 编码；非 GET/HEAD 方法会把上下文参数作为 JSON 请求体发送；拦截内网/环回地址，绝不携带玩家凭证。'
+  },
+  INTERNAL: {
+    placeholder: '逻辑路径，如 /panel/page/list 或 POST /panel/record；也支持 /api/plugins/<插件>/... 全路径',
+    tip: '调用本机已注册接口：裸 /panel/... 自动补 /api/plugins/CustomPanel 前缀；URL 参数插值自动编码；透传调用者凭证，内层端点自身权限仍生效。'
+  }
+}
 
 export default {
   name: 'CustomPanelAction',
@@ -141,6 +160,8 @@ export default {
       actionList: [],
       // 页面下拉数据
       pageOptions: [],
+      // 动作类型选项（后端 /panel/action/types 下发 [{value,label}]）
+      typeOptions: [],
       // 弹出层标题
       title: '',
       // 是否显示弹出层
@@ -159,7 +180,7 @@ export default {
         pageId: undefined,
         actionKey: undefined,
         actionName: undefined,
-        actionType: 'COMMAND',
+        actionType: '',
         actionTarget: undefined,
         confirm: '0',
         permission: undefined,
@@ -184,6 +205,14 @@ export default {
         m[p.pageId] = p.pageName + '（' + p.pageKey + '）'
       }
       return m
+    },
+    targetPlaceholder() {
+      const hint = TARGET_HINTS[this.form.actionType]
+      return (hint && hint.placeholder) || '命令串 / HTTP(S) 地址 / 内部接口逻辑路径'
+    },
+    targetTip() {
+      const hint = TARGET_HINTS[this.form.actionType]
+      return (hint && hint.tip) || '支持 {fieldKey} 字段占位插值；具体执行规则取决于所选动作类型。'
     }
   },
   created() {
@@ -192,16 +221,38 @@ export default {
     if (pre) {
       this.queryParams.pageId = Number(pre)
     }
+    this.loadTypes()
     this.loadPageOptions()
     this.getList()
   },
   methods: {
-    /** 动作类型标签配色 */
+    /** 动作类型标签文案（来自后端枚举单源，未知值原样展示） */
+    typeLabel(type) {
+      for (let i = 0; i < this.typeOptions.length; i++) {
+        if (this.typeOptions[i].value === type) return this.typeOptions[i].label
+      }
+      return type
+    },
+    /** 动作类型标签配色：按后端下发选项顺序循环色板 */
     typeTag(type) {
-      if (type === 'COMMAND') return 'success'
-      if (type === 'HTTP') return 'warning'
-      if (type === 'INTERNAL') return 'info'
+      const palette = ['success', 'warning', 'info', 'primary']
+      for (let i = 0; i < this.typeOptions.length; i++) {
+        if (this.typeOptions[i].value === type) return palette[i % palette.length]
+      }
       return ''
+    },
+    /** 默认动作类型取后端下发首项 */
+    defaultActionType() {
+      return this.typeOptions.length ? this.typeOptions[0].value : ''
+    },
+    /** 加载动作类型下拉（后端单源） */
+    loadTypes() {
+      fetchActionTypeOptions().then(response => {
+        this.typeOptions = Array.isArray(response.data) ? response.data : []
+        if (!this.form.actionType) this.form.actionType = this.defaultActionType()
+      }).catch(() => {
+        this.typeOptions = []
+      })
     },
     /** 加载页面下拉（全量） */
     loadPageOptions() {
@@ -215,6 +266,8 @@ export default {
       listAction(this.queryParams).then(response => {
         this.actionList = response.rows
         this.total = response.total
+        this.loading = false
+      }).catch(() => {
         this.loading = false
       })
     },
@@ -230,7 +283,7 @@ export default {
         pageId: this.queryParams.pageId,
         actionKey: undefined,
         actionName: undefined,
-        actionType: 'COMMAND',
+        actionType: this.defaultActionType(),
         actionTarget: undefined,
         confirm: '0',
         permission: undefined,
@@ -257,6 +310,9 @@ export default {
     /** 新增按钮操作 */
     handleAdd() {
       this.reset()
+      if (!this.form.actionType) {
+        this.form.actionType = this.defaultActionType()
+      }
       this.open = true
       this.title = '新增动作'
     },
@@ -274,13 +330,13 @@ export default {
       this.$refs.form.validate(valid => {
         if (valid) {
           if (this.form.actionId !== undefined && this.form.actionId !== null) {
-            editAction(this.form.actionId, this.form).then(response => {
+            editAction(this.form.actionId, this.form).then(() => {
               this.msgSuccess('修改成功')
               this.open = false
               this.getList()
             })
           } else {
-            addAction(this.form).then(response => {
+            addAction(this.form).then(() => {
               this.msgSuccess('新增成功')
               this.open = false
               this.getList()
@@ -291,8 +347,8 @@ export default {
     },
     /** 删除按钮操作 */
     handleDelete(row) {
-      const actionIds = row.actionId || this.ids
-      this.$confirm('确认删除选中的动作数据？', '删除确认', {
+      const actionIds = (row && row.actionId != null) ? row.actionId : this.ids
+      this.$confirm('确认删除选中的动作数据？被事件引用的动作将被后端拒绝删除。', '删除确认', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         type: 'warning'
@@ -301,8 +357,17 @@ export default {
       }).then(() => {
         this.getList()
         this.msgSuccess('删除成功')
-      })
+      }).catch(() => {})
     }
   }
 }
 </script>
+
+<style scoped>
+.form-tip {
+  font-size: 12px;
+  color: var(--mc-text-dim, #909399);
+  line-height: 1.5;
+  margin-top: 4px;
+}
+</style>

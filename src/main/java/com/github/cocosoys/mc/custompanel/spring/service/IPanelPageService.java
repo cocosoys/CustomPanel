@@ -26,6 +26,11 @@ public interface IPanelPageService {
     TableDataInfo list(Integer pageNum, Integer pageSize, String pageKey, String pageName, String storeMode);
 
     /**
+     * 存储模式下拉选项（单源来自 {@code PanelPage.StoreMode.values()}，含 needEntity 标记供表单显隐实体绑定）。
+     */
+    AjaxResult storeModes();
+
+    /**
      * 页面详情。
      *
      * @param pageId 页面 ID

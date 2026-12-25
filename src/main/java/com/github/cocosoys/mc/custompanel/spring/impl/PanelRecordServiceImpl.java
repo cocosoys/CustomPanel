@@ -9,6 +9,7 @@ import com.github.cocosoys.mc.custompanel.spring.service.IPanelRecordService;
 import com.github.cocosoys.mc.custompanel.util.PanelAuth;
 import com.github.cocosoys.mc.soyshttpovermc.orm.DATA;
 import com.github.cocosoys.mc.soyshttpovermc.util.AjaxResult;
+import com.github.cocosoys.mc.soyshttpovermc.util.JsonReader;
 import com.github.cocosoys.mc.soyshttpovermc.util.PageUtils;
 import com.github.cocosoys.mc.soyshttpovermc.util.TableDataInfo;
 import com.github.cocosoys.mc.soyshttpovermc.web.gateway.policy.auth.issuer.CredentialPresentation;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 自由模式记录管理实现：CRUD、所属页面校验、存储模式校验、按页面级联清理。
@@ -72,6 +74,9 @@ public class PanelRecordServiceImpl implements IPanelRecordService {
         if (data.isEmpty()) {
             return AjaxResult.error(t("custompanel.record.data-empty", "数据内容不能为空"));
         }
+        if (!isJsonObject(data)) {
+            return AjaxResult.error(t("custompanel.record.data-json-invalid", "数据内容必须是合法的 JSON 对象"));
+        }
         PanelRecord r = new PanelRecord();
         r.setPageId(pageId);
         r.setDataJson(data);
@@ -79,7 +84,7 @@ public class PanelRecordServiceImpl implements IPanelRecordService {
         r.setCreateBy(PanelAuth.currentPlayer(credential));
         DATA.insert(r);
         log.infoT("custompanel.log.record-added", "记录已新增 -> pageId {0}", pageId);
-        return AjaxResult.success(t("custompanel.common.add-success", "新增成功"));
+        return AjaxResult.success(t("custompanel.common.add-success", "新增成功"), toVO(r));
     }
 
     @Override
@@ -106,12 +111,19 @@ public class PanelRecordServiceImpl implements IPanelRecordService {
         }
         r.setPageId(targetPageId);
         if (record.getDataJson() != null) {
-            r.setDataJson(record.getDataJson());
+            String data = record.getDataJson().trim();
+            if (data.isEmpty()) {
+                return AjaxResult.error(t("custompanel.record.data-empty", "数据内容不能为空"));
+            }
+            if (!isJsonObject(data)) {
+                return AjaxResult.error(t("custompanel.record.data-json-invalid", "数据内容必须是合法的 JSON 对象"));
+            }
+            r.setDataJson(data);
         }
         r.setUpdateTime(new Date());
         r.setUpdateBy(PanelAuth.currentPlayer(credential));
         DATA.updateById(r);
-        return AjaxResult.success(t("custompanel.common.edit-success", "修改成功"));
+        return AjaxResult.success(t("custompanel.common.edit-success", "修改成功"), toVO(r));
     }
 
     @Override
@@ -128,7 +140,7 @@ public class PanelRecordServiceImpl implements IPanelRecordService {
                 DATA.deleteById(PanelRecord.class, rid);
             }
         }
-        return AjaxResult.success(t("custompanel.common.delete-success", "删除成功"));
+        return AjaxResult.success(t("custompanel.common.delete-success", "删除成功"), null);
     }
 
     @Override
@@ -147,6 +159,15 @@ public class PanelRecordServiceImpl implements IPanelRecordService {
     }
 
     // ===== 内部 =====
+
+    /** dataJson 顶层必须是 JSON 对象（避免数组/数字/字符串进入按字段名读值的表单与插值链路）。 */
+    private static boolean isJsonObject(String text) {
+        try {
+            return JsonReader.parse(text) instanceof Map;
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
     /** 实体 → 展示 VO。 */
     private PanelRecordVO toVO(PanelRecord r) {

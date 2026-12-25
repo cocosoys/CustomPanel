@@ -1,11 +1,9 @@
-// SOYS ContractInjector 自动契约文件（@soys 契约 v4）
-// 伺服时把占位符 __SOYS_CONTEXT__ 替换为服务器环境原语 JSON：
-//   { "scheme":"http|https", "host":"...", "port":8080,
-//     "apiPrefix":"/api", "pluginsPrefix":"/plugins",
-//     "apiFullPrefix":"/api/plugins/CustomPanel",
-//     "pageFullPrefix":"/web/plugins/CustomPanel",
-//     "webResourcePrefix":"web/plugins/CustomPanel/page/" }
-// （旧字段 fullPrefix / pagePrefix 已由 apiFullPrefix / pageFullPrefix 取代）
+// SOYS ContractInjector 自动契约文件（@soys 契约 v6，SOYSHTTPOverMC ≥ 1.5.0 与 MCERP ≥ 1.5.0 注入）
+// 伺服时把占位符 __SOYS_CONTEXT__ 替换为服务器环境原语 JSON；src/soys/context.js 校验的 REQUIRED_FIELDS 为：
+//   scheme, host, port, apiPrefix, pluginsPrefix, apiFullPrefix, pageFullPrefix,
+//   pageBase, webResourcePrefix, spaFallback, erpModuleId, erpModuleRoot
+// （v6 起 erpModuleId / erpModuleRoot 由契约直接下发，分别对应模块标识 CustomPanel-ERP 与模块路由根 /custompanelerp；
+//   页面 URL 段 moduleRoot = /custompanel-erp 来自 PanelExpansion.pageDirRoot()，不在契约内，见 src/soys/context.js）
 // 换服务器 / 改 api-prefix 后无需改动任何前端代码，重新请求即自动适配。
 window.SOYS_CONTEXT = typeof __SOYS_CONTEXT__ !== 'undefined' ? __SOYS_CONTEXT__ : null;
 

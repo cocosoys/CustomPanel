@@ -43,6 +43,13 @@ public class PanelActionController {
         return actionService.list(pageNum, pageSize, pageId, actionKey, actionName);
     }
 
+    @ApiName("动作类型选项")
+    @ApiPermission("custompanel-erp:action:list")
+    @GetMapping("/types")
+    public AjaxResult types() {
+        return actionService.types();
+    }
+
     @ApiName("动作详情")
     @ApiPermission("custompanel-erp:action:query")
     @GetMapping("/{actionId}")

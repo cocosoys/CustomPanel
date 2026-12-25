@@ -67,8 +67,8 @@ public class DemoItemHandler implements ManagedEntityHandler {
         r.setCreateBy(PanelAuth.currentPlayer(credential));
         DATA.insert(r);
         log.infoT("custompanel.log.managed-added", "托管数据已新增 -> entity {0}, pageId {1}, recordId {2}",
-                NAME, pageId, r.getRecordId());
-        return AjaxResult.success(t("custompanel.common.add-success", "新增成功"));
+                NAME, String.valueOf(pageId), String.valueOf(r.getRecordId()));
+        return AjaxResult.success(t("custompanel.common.add-success", "新增成功"), toRow(r));
     }
 
     @Override
@@ -81,7 +81,7 @@ public class DemoItemHandler implements ManagedEntityHandler {
         r.setUpdateTime(new Date());
         r.setUpdateBy(PanelAuth.currentPlayer(credential));
         DATA.updateById(r);
-        return AjaxResult.success(t("custompanel.common.edit-success", "修改成功"));
+        return AjaxResult.success(t("custompanel.common.edit-success", "修改成功"), null);
     }
 
     @Override
@@ -102,7 +102,7 @@ public class DemoItemHandler implements ManagedEntityHandler {
             } catch (NumberFormatException ignored) {
             }
         }
-        return AjaxResult.success(t("custompanel.common.delete-success", "删除成功"));
+        return AjaxResult.success(t("custompanel.common.delete-success", "删除成功"), null);
     }
 
     // ===== 内部 =====

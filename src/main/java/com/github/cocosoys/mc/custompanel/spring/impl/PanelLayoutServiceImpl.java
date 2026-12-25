@@ -3,6 +3,8 @@ package com.github.cocosoys.mc.custompanel.spring.impl;
 import static com.github.cocosoys.mc.custompanel.i18n.PanelI18n.t;
 
 import com.github.cocosoys.mc.custompanel.CustomPanel;
+import com.github.cocosoys.mc.custompanel.config.PanelConfig;
+import com.github.cocosoys.mc.custompanel.config.PanelEnums;
 import com.github.cocosoys.mc.custompanel.spring.entity.PanelField;
 import com.github.cocosoys.mc.custompanel.spring.entity.PanelLayout;
 import com.github.cocosoys.mc.custompanel.spring.entity.PanelPage;
@@ -31,17 +33,13 @@ import java.util.Map;
  * <p><b>单源</b>：{@code panel_layout.fieldsJson} 是字段定义唯一真源；旧 {@code panel_field}
  * 表自 P1 起停写，仅通过 {@link #ensureMigrated(Long)} 一次性迁移。迁移幂等——已有布局页面跳过。</p>
  *
- * <p><b>版本</b>：同页面可存多版本，{@code status=PUBLISHED} 唯一生效；发布时旧版本降 DRAFT。</p>
+ * <p><b>版本</b>：同页面可存多版本，运行态 {@code status=PUBLISHED} 唯一生效；发布时旧版本降 DRAFT；
+ * 设计器编辑视图（{@link #designerDetail}）取版本号最大的一条（不限状态），保存草稿与一键发布互不覆盖画布。</p>
  *
- * <p><b>上限</b>：字段数与 fieldsJson 字节数由 config.yml（designer.max-*）配置，缺省兜底，
- * 代码不硬编码业务阈值。</p>
+ * <p><b>上限</b>：字段数与 fieldsJson 字节数由 config.yml（designer.max-*）配置，缺省值统一引用 {@link PanelConfig}。</p>
  */
 @CustomLog
 public class PanelLayoutServiceImpl implements IPanelLayoutService {
-
-    /** 配置缺省值（config.yml 未配置时兜底） */
-    private static final int DEFAULT_MAX_FIELDS = 200;
-    private static final int DEFAULT_MAX_CONF_BYTES = 262144; // 256 KiB
 
     private final CustomPanel plugin;
 
@@ -63,52 +61,48 @@ public class PanelLayoutServiceImpl implements IPanelLayoutService {
     }
 
     @Override
+    public AjaxResult designerDetail(Long pageId) {
+        if (pageId == null || DATA.get(PanelPage.class, pageId) == null) {
+            return AjaxResult.error(t("custompanel.common.page-not-found", "所属页面不存在"));
+        }
+        ensureMigrated(pageId);
+        PanelLayout best = null;
+        for (PanelLayout l : layoutsOf(pageId)) {
+            if (best == null || versionOf(l) > versionOf(best)
+                    || (versionOf(l) == versionOf(best) && l.getLayoutId() != null
+                        && (best.getLayoutId() == null || l.getLayoutId() > best.getLayoutId()))) {
+                best = l;
+            }
+        }
+        return AjaxResult.success(best == null ? null : toVO(best));
+    }
+
+    @Override
     public AjaxResult limits() {
-        // 键名与前端 designer 的读取一致；值一律取自 config.yml（未配置时用本类缺省兜底）
+        // 上限键名与前端 designer 的读取一致；值取自 config.yml（未配置时取 PanelConfig 缺省），枚举由 PanelEnums 单源下发
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("maxFields", maxFields());
         data.put("maxConfBytes", maxConfBytes());
+        data.put("maxInlineTargetBytes",
+                plugin == null ? PanelConfig.DEFAULT_MAX_INLINE_TARGET_BYTES
+                        : plugin.getConfig().getInt(PanelConfig.KEY_MAX_INLINE_TARGET_BYTES,
+                                PanelConfig.DEFAULT_MAX_INLINE_TARGET_BYTES));
+        data.put("triggers", PanelEnums.triggerOptions());
+        data.put("inlineTypes", PanelEnums.inlineTypeOptions());
         return AjaxResult.success(data);
     }
 
     @Override
     public AjaxResult save(PanelLayoutSaveRequest request, CredentialPresentation credential) {
-        if (request == null || request.getPageId() == null) {
-            return AjaxResult.error(t("custompanel.layout.missing-pageId", "缺少 pageId"));
+        AjaxResult invalid = checkSaveRequest(request);
+        if (invalid != null) {
+            return invalid;
         }
         Long pageId = request.getPageId();
-        if (DATA.get(PanelPage.class, pageId) == null) {
-            return AjaxResult.error(t("custompanel.common.page-not-found", "所属页面不存在"));
-        }
-        String formConf = request.getFormConfJson() == null ? "{}" : request.getFormConfJson();
-        String fields = request.getFieldsJson() == null ? "[]" : request.getFieldsJson();
-        // 上限校验（配置驱动）
-        int maxFields = maxFields();
-        int maxBytes = maxConfBytes();
-        int count = fieldCount(fields);
-        if (count > maxFields) {
-            return AjaxResult.error(t("custompanel.layout.too-many-fields", "控件数超限（上限 {0}，当前 {1}）",
-                    maxFields, count));
-        }
-        int bytes = fields.getBytes(StandardCharsets.UTF_8).length;
-        if (bytes > maxBytes) {
-            return AjaxResult.error(t("custompanel.layout.conf-too-large", "布局数据超限（上限 {0} 字节，当前 {1}）",
-                    maxBytes, bytes));
-        }
-        // 取当前最大版本（含 DRAFT），新版本 = max+1；保存一律落 DRAFT
-        int nextVersion = nextVersion(pageId);
-        PanelLayout layout = new PanelLayout();
-        layout.setPageId(pageId);
-        layout.setFormConfJson(formConf);
-        layout.setFieldsJson(fields);
-        layout.setVersion(nextVersion);
-        layout.setStatus(PanelLayout.Status.DRAFT);
-        layout.setRemark(request.getRemark() == null ? "" : request.getRemark());
-        layout.setCreateTime(new Date());
-        layout.setCreateBy(PanelAuth.currentPlayer(credential));
+        PanelLayout layout = buildLayout(request, credential, nextVersion(pageId), PanelLayout.Status.DRAFT);
         DATA.insert(layout);
-        log.infoT("custompanel.log.layout-saved", "布局草稿已保存 -> pageId {0}, version {1}", pageId, nextVersion);
-        return AjaxResult.success(t("custompanel.common.add-success", "新增成功"));
+        log.infoT("custompanel.log.layout-saved", "布局草稿已保存 -> pageId {0}, version {1}", pageId, layout.getVersion());
+        return AjaxResult.success(t("custompanel.layout.draft-saved", "草稿已保存（未发布）"), toVO(layout));
     }
 
     @Override
@@ -135,7 +129,31 @@ public class PanelLayoutServiceImpl implements IPanelLayoutService {
         }
         log.infoT("custompanel.log.layout-published", "布局已发布 -> pageId {0}, version {1}",
                 pageId, newest.getVersion());
-        return AjaxResult.success(t("custompanel.layout.publish-success", "发布成功"));
+        return AjaxResult.success(t("custompanel.layout.publish-success", "发布成功"), toVO(newest));
+    }
+
+    @Override
+    public AjaxResult publishCurrent(PanelLayoutSaveRequest request, CredentialPresentation credential) {
+        AjaxResult invalid = checkSaveRequest(request);
+        if (invalid != null) {
+            return invalid;
+        }
+        Long pageId = request.getPageId();
+        List<PanelLayout> all = layoutsOf(pageId);
+        // 先把当前页面已有 PUBLISHED 全部降 DRAFT（仅处理非空状态变化的旧记录），再插入新 PUBLISHED 版本
+        for (PanelLayout l : all) {
+            if (PanelLayout.Status.PUBLISHED.equals(l.getStatus())) {
+                l.setStatus(PanelLayout.Status.DRAFT);
+                l.setUpdateTime(new Date());
+                l.setUpdateBy(PanelAuth.currentPlayer(credential));
+                DATA.updateById(l);
+            }
+        }
+        PanelLayout layout = buildLayout(request, credential, nextVersion(pageId), PanelLayout.Status.PUBLISHED);
+        DATA.insert(layout);
+        log.infoT("custompanel.log.layout-published", "布局已发布 -> pageId {0}, version {1}",
+                pageId, layout.getVersion());
+        return AjaxResult.success(t("custompanel.layout.publish-success", "发布成功"), toVO(layout));
     }
 
     @Override
@@ -144,7 +162,7 @@ public class PanelLayoutServiceImpl implements IPanelLayoutService {
             return AjaxResult.error(t("custompanel.layout.missing-layoutId", "缺少 layoutId"));
         }
         DATA.deleteById(PanelLayout.class, layoutId);
-        return AjaxResult.success(t("custompanel.common.delete-success", "删除成功"));
+        return AjaxResult.success(t("custompanel.common.delete-success", "删除成功"), null);
     }
 
     @Override
@@ -325,7 +343,7 @@ public class PanelLayoutServiceImpl implements IPanelLayoutService {
         return l.getVersion() == null ? 0 : l.getVersion();
     }
 
-    /** fieldsJson 数组长度；解析失败按 0（校验交给上限，不因脏 JSON 拒绝整个保存）。 */
+    /** fieldsJson 数组长度；解析失败按 0（具体合法性由 checkSaveRequest 给出明确错误）。 */
     private static int fieldCount(String fieldsJson) {
         try {
             List<Object> arr = JsonReader.parseArray(fieldsJson);
@@ -335,13 +353,69 @@ public class PanelLayoutServiceImpl implements IPanelLayoutService {
         }
     }
 
+    /** 保存/直接发布共用校验：pageId、页面存在、JSON 结构（formConf 对象 / fields 数组）与配置上限。 */
+    private AjaxResult checkSaveRequest(PanelLayoutSaveRequest request) {
+        if (request == null || request.getPageId() == null) {
+            return AjaxResult.error(t("custompanel.layout.missing-pageId", "缺少 pageId"));
+        }
+        Long pageId = request.getPageId();
+        if (DATA.get(PanelPage.class, pageId) == null) {
+            return AjaxResult.error(t("custompanel.common.page-not-found", "所属页面不存在"));
+        }
+        String formConf = formConfOf(request);
+        String fields = fieldsOf(request);
+        try {
+            if (!(JsonReader.parse(formConf) instanceof Map) || !(JsonReader.parse(fields) instanceof List)) {
+                return AjaxResult.error(t("custompanel.layout.conf-json-invalid", "布局或字段 JSON 格式非法"));
+            }
+        } catch (Exception e) {
+            return AjaxResult.error(t("custompanel.layout.conf-json-invalid", "布局或字段 JSON 格式非法"));
+        }
+        int maxFields = maxFields();
+        int count = fieldCount(fields);
+        if (count > maxFields) {
+            return AjaxResult.error(t("custompanel.layout.too-many-fields", "控件数超限（上限 {0}，当前 {1}）",
+                    maxFields, count));
+        }
+        int maxBytes = maxConfBytes();
+        int bytes = fields.getBytes(StandardCharsets.UTF_8).length;
+        if (bytes > maxBytes) {
+            return AjaxResult.error(t("custompanel.layout.conf-too-large", "布局数据超限（上限 {0} 字节，当前 {1}）",
+                    maxBytes, bytes));
+        }
+        return null;
+    }
+
+    private static PanelLayout buildLayout(PanelLayoutSaveRequest request, CredentialPresentation credential,
+                                           int version, String status) {
+        PanelLayout layout = new PanelLayout();
+        layout.setPageId(request.getPageId());
+        layout.setFormConfJson(formConfOf(request));
+        layout.setFieldsJson(fieldsOf(request));
+        layout.setVersion(version);
+        layout.setStatus(status);
+        layout.setRemark(request.getRemark() == null ? "" : request.getRemark());
+        layout.setCreateTime(new Date());
+        layout.setCreateBy(PanelAuth.currentPlayer(credential));
+        return layout;
+    }
+
+    private static String formConfOf(PanelLayoutSaveRequest request) {
+        return request.getFormConfJson() == null ? "{}" : request.getFormConfJson();
+    }
+
+    private static String fieldsOf(PanelLayoutSaveRequest request) {
+        return request.getFieldsJson() == null ? "[]" : request.getFieldsJson();
+    }
+
     private int maxFields() {
-        return plugin == null ? DEFAULT_MAX_FIELDS : plugin.getConfig().getInt("designer.max-fields", DEFAULT_MAX_FIELDS);
+        return plugin == null ? PanelConfig.DEFAULT_MAX_FIELDS
+                : plugin.getConfig().getInt(PanelConfig.KEY_MAX_FIELDS, PanelConfig.DEFAULT_MAX_FIELDS);
     }
 
     private int maxConfBytes() {
-        return plugin == null ? DEFAULT_MAX_CONF_BYTES
-                : plugin.getConfig().getInt("designer.max-conf-bytes", DEFAULT_MAX_CONF_BYTES);
+        return plugin == null ? PanelConfig.DEFAULT_MAX_CONF_BYTES
+                : plugin.getConfig().getInt(PanelConfig.KEY_MAX_CONF_BYTES, PanelConfig.DEFAULT_MAX_CONF_BYTES);
     }
 
     private static LayoutVO toVO(PanelLayout l) {

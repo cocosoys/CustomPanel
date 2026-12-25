@@ -10,6 +10,10 @@ import request from '@/utils/request'
 export function listPage(params) {
   return request({ url: '/panel/page/list', method: 'get', params })
 }
+/** 存储模式选项（后端 PanelPage.StoreMode 单源下发：{value,label,desc,needEntity}） */
+export function storeModeOptions() {
+  return request({ url: '/panel/page/store-modes', method: 'get' })
+}
 /** 页面定义聚合（Schema）：page + fields + actions 一次拉取，驱动渲染器 */
 export function schemaPage(pageId) {
   return request({ url: '/panel/page/schema/' + pageId, method: 'get' })
@@ -31,6 +35,10 @@ export function removePage(pageIds) {
 export function listAction(params) {
   return request({ url: '/panel/action/list', method: 'get', params })
 }
+/** 动作类型选项（后端 PanelAction.ActionType 单源下发：{value,label}） */
+export function actionTypeOptions() {
+  return request({ url: '/panel/action/types', method: 'get' })
+}
 export function getAction(actionId) {
   return request({ url: '/panel/action/' + actionId, method: 'get' })
 }
@@ -43,25 +51,30 @@ export function editAction(actionId, data) {
 export function removeAction(actionIds) {
   return request({ url: '/panel/action/' + actionIds, method: 'delete' })
 }
-/** 执行动作（COMMAND/HTTP/INTERNAL 由后端按类型分派；data 可带 recordId/params 参与占位符插值） */
+/** 执行动作（COMMAND/HTTP/INTERNAL 由后端按类型同步真实执行并返回结果；data 可带 recordId/params 参与占位符插值） */
 export function executeAction(actionId, data) {
-  return request({ url: '/panel/action/execute/' + actionId, method: 'post', data })
+  return request({ url: '/panel/action/execute/' + actionId, method: 'post', data, timeout: 60000 })
 }
 /**
  * 执行设计器内联命令（仅 HTTP / INTERNAL，COMMAND 后端强拒绝）。
  * data = { type, target, params, pageId, recordId }，不落库。
  */
 export function executeInline(data) {
-  return request({ url: '/panel/action/execute-inline', method: 'post', data })
+  return request({ url: '/panel/action/execute-inline', method: 'post', data, timeout: 60000 })
 }
 
 /* ================= 页面设计器 · 布局（confJson 单源） ================= */
+/** 运行态读取：只返回最新已发布（PUBLISHED）布局 */
 export function layoutDetail(pageId) {
   return request({ url: '/panel/layout/detail/' + pageId, method: 'get' })
 }
+/** 设计器编辑视图：返回版本号最大的布局（含 DRAFT），避免保存草稿后被旧发布版覆盖画布 */
+export function layoutDesignerDetail(pageId) {
+  return request({ url: '/panel/layout/designer-detail/' + pageId, method: 'get' })
+}
 /**
- * 设计器上限（后端 config.yml designer.max-fields / max-conf-bytes 的运行时值）。
- * 前端只做展示与保存前预校验，唯一判定权在后端 save()；前端不自持阈值拷贝。
+ * 设计器上限与选项（后端 config.yml designer.max-* 的运行时值 + 触发时机 / 内联类型枚举）。
+ * 前端只做展示与保存前预校验，唯一判定权在后端；前端不自持阈值或枚举硬编码拷贝。
  */
 export function layoutLimits() {
   return request({ url: '/panel/layout/limits', method: 'get' })
@@ -69,8 +82,13 @@ export function layoutLimits() {
 export function saveLayout(data) {
   return request({ url: '/panel/layout/save', method: 'post', data })
 }
+/** 直接发布指定页最新已保存版本（旧管理入口保留） */
 export function publishLayout(pageId) {
   return request({ url: '/panel/layout/publish/' + pageId, method: 'put' })
+}
+/** 一键发布当前画布内容：把当前 formConf + fields 直接生成为新的 PUBLISHED 版本（旧 PUBLISHED 降为 DRAFT） */
+export function publishCurrentLayout(data) {
+  return request({ url: '/panel/layout/publish-current', method: 'post', data })
 }
 export function removeLayout(layoutId) {
   return request({ url: '/panel/layout/remove/' + layoutId, method: 'delete' })

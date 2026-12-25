@@ -11,9 +11,8 @@
                   style="width: 180px" @keyup.enter.native="handleQuery" />
       </el-form-item>
       <el-form-item label="存储模式" prop="storeMode">
-        <el-select v-model="queryParams.storeMode" placeholder="全部" clearable size="small" style="width: 130px">
-          <el-option label="自由模式 FREE" value="FREE" />
-          <el-option label="托管模式 MANAGED" value="MANAGED" />
+        <el-select v-model="queryParams.storeMode" placeholder="全部" clearable size="small" style="width: 160px">
+          <el-option v-for="m in modeOptions" :key="m.value" :label="m.label + ' ' + m.value" :value="m.value" />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -43,18 +42,20 @@
           <!-- 兼容两种命名空间：svg 集内走 svg-icon；老数据 el-icon-* 走 Element 字体图标；其余原样显示 -->
           <svg-icon v-if="scope.row.icon && isSvgIcon(scope.row.icon)" :icon-class="scope.row.icon" />
           <i v-else-if="scope.row.icon && scope.row.icon.indexOf('el-icon-') === 0" :class="scope.row.icon" />
-          <span v-else-if="scope.row.icon" style="color:#909399;font-size:12px">{{ scope.row.icon }}</span>
+          <span v-else-if="scope.row.icon" class="icon-text-fallback">{{ scope.row.icon }}</span>
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="存储模式" align="center" prop="storeMode" width="140">
+      <el-table-column label="存储模式" align="center" prop="storeMode" width="150">
         <template slot-scope="scope">
-          <el-tag v-if="scope.row.storeMode === 'FREE'" type="success">FREE 自由</el-tag>
-          <el-tag v-else-if="scope.row.storeMode === 'MANAGED'" type="warning">MANAGED 托管</el-tag>
-          <span v-else>{{ scope.row.storeMode }}</span>
+          <el-tag :type="modeTag(scope.row.storeMode)">{{ modeLabel(scope.row.storeMode) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="绑定实体" align="center" prop="entityName" width="160" show-overflow-tooltip />
+      <el-table-column label="绑定实体" align="center" prop="entityName" width="160" show-overflow-tooltip>
+        <template slot-scope="scope">
+          <span>{{ scope.row.entityName || '-' }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="排序" align="center" prop="orderNum" width="70" />
       <el-table-column label="显示" align="center" prop="visible" width="70">
         <template slot-scope="scope">
@@ -85,23 +86,22 @@
           <el-input v-model="form.pageKey" placeholder="英文字母键，如 shop" />
         </el-form-item>
         <el-form-item label="页面名称" prop="pageName">
-          <el-input v-model="form.pageName" placeholder="侧边栏显示名，如 商店管理" />
+          <el-input v-model="form.pageName" placeholder="页面名称，如 商店管理" />
         </el-form-item>
         <el-form-item label="图标" prop="icon">
           <icon-select :active-icon="form.icon" @selected="onIconSelected" />
         </el-form-item>
         <el-form-item label="存储模式" prop="storeMode">
-          <el-radio-group v-model="form.storeMode">
-            <el-radio label="FREE">自由模式（通用行存储）</el-radio>
-            <el-radio label="MANAGED">托管模式（绑定实体）</el-radio>
+          <el-radio-group v-model="form.storeMode" @change="onStoreModeChange">
+            <el-radio v-for="m in modeOptions" :key="m.value" :label="m.value">{{ modeRadioText(m) }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-if="form.storeMode === 'MANAGED'" label="绑定实体" prop="entityName">
-          <el-select v-model="form.entityName" placeholder="选择已注册托管实体（MANAGED 必填）"
-                     style="width: 100%" :loading="entitiesLoading">
+        <el-form-item v-if="currentModeNeedEntity" label="绑定实体" prop="entityName">
+          <el-select v-model="form.entityName" placeholder="选择已注册托管实体（当前模式必填）"
+                     style="width: 100%" :loading="entitiesLoading" filterable>
             <el-option v-for="e in managedEntities" :key="e" :label="e" :value="e" />
           </el-select>
-          <div v-if="!managedEntities.length" class="el-form-item__error"
+          <div v-if="!entitiesLoading && !managedEntities.length" class="el-form-item__error"
                style="padding-top: 4px; line-height: 1.4">
             暂无已注册托管实体：业务插件需实现 ManagedEntityHandler 并调用 CustomPanel.getInstance().registerManagedEntity(handler)
           </div>
@@ -129,6 +129,7 @@
 
 <script>
 import { listPage, getPage, addPage, editPage, removePage, listManagedEntities } from '@/api/custompanel'
+import { storeModeOptions as fetchStoreModeOptions } from '@/api/custompanel'
 import IconSelect from '@/components/IconSelect'
 import iconList from '@/components/IconSelect/requireIcons'
 // 路由根取自 soys 上下文（= PanelExpansion.pageDirRoot() 的目录段），不在此写死段名
@@ -137,6 +138,7 @@ import soysContext from '@/soys/context'
 export default {
   name: 'CustomPanelPage',
   data() {
+    const self = this
     return {
       // 遮罩层
       loading: true,
@@ -150,11 +152,13 @@ export default {
       total: 0,
       // 页面表格数据
       pageList: [],
+      // 存储模式选项（后端 /panel/page/store-modes 下发 [{value,label,desc,needEntity}]）
+      modeOptions: [],
       // 弹出层标题
       title: '',
       // 是否显示弹出层
       open: false,
-      // 已注册托管实体（MANAGED 绑定下拉）
+      // 已注册托管实体（绑定下拉）
       managedEntities: [],
       // 实体下拉加载中
       entitiesLoading: false,
@@ -172,21 +176,21 @@ export default {
         pageKey: undefined,
         pageName: undefined,
         icon: undefined,
-        storeMode: 'FREE',
+        storeMode: '',
         entityName: undefined,
         orderNum: 0,
         visible: '0',
         remark: undefined
       },
-      // 表单校验
+      // 表单校验（实体必填由后端下发 needEntity 驱动）
       rules: {
         pageKey: [{ required: true, message: '页面标识不能为空', trigger: 'blur' }],
         pageName: [{ required: true, message: '页面名称不能为空', trigger: 'blur' }],
         storeMode: [{ required: true, message: '存储模式不能为空', trigger: 'change' }],
         entityName: [{
-          validator: (rule, value, callback) => {
-            if (this.form.storeMode === 'MANAGED' && (!value || !value.trim())) {
-              callback(new Error('托管模式必须选择绑定实体'))
+          validator: function (rule, value, callback) {
+            if (self.currentModeNeedEntity && (!value || !String(value).trim())) {
+              callback(new Error('当前存储模式必须选择绑定实体'))
             } else {
               callback()
             }
@@ -196,12 +200,61 @@ export default {
       }
     }
   },
+  computed: {
+    /** 当前表单选中的存储模式配置项 */
+    currentModeOption() {
+      for (let i = 0; i < this.modeOptions.length; i++) {
+        if (this.modeOptions[i].value === this.form.storeMode) return this.modeOptions[i]
+      }
+      return null
+    },
+    /** 当前模式是否需要绑定实体（后端 needEntity 单源，不硬编码 MANAGED） */
+    currentModeNeedEntity() {
+      return !!(this.currentModeOption && this.currentModeOption.needEntity)
+    }
+  },
   created() {
+    this.loadStoreModes()
     this.getList()
     this.loadManagedEntities()
   },
   methods: {
-    /** 加载已注册托管实体（MANAGED 绑定下拉） */
+    /** 加载存储模式下拉与默认值（后端枚举单源） */
+    loadStoreModes() {
+      fetchStoreModeOptions().then(response => {
+        this.modeOptions = Array.isArray(response.data) ? response.data : []
+        if (!this.form.storeMode) this.form.storeMode = this.defaultStoreMode()
+      }).catch(() => {
+        this.modeOptions = []
+      })
+    },
+    defaultStoreMode() {
+      return this.modeOptions.length ? this.modeOptions[0].value : ''
+    },
+    modeLabel(value) {
+      for (let i = 0; i < this.modeOptions.length; i++) {
+        if (this.modeOptions[i].value === value) return this.modeOptions[i].label
+      }
+      return value || '-'
+    },
+    modeTag(value) {
+      const palette = ['success', 'warning', 'info', 'primary']
+      for (let i = 0; i < this.modeOptions.length; i++) {
+        if (this.modeOptions[i].value === value) return palette[i % palette.length]
+      }
+      return 'info'
+    },
+    modeRadioText(m) {
+      return m.desc ? (m.label + '（' + m.desc + '）') : m.label
+    },
+    /** 存储模式切换：不需要实体的模式清空残留 entityName 并清除校验提示 */
+    onStoreModeChange() {
+      if (!this.currentModeNeedEntity) {
+        this.form.entityName = undefined
+        if (this.$refs.form) this.$refs.form.clearValidate('entityName')
+      }
+    },
+    /** 加载已注册托管实体（绑定下拉） */
     loadManagedEntities() {
       this.entitiesLoading = true
       listManagedEntities().then(response => {
@@ -219,6 +272,8 @@ export default {
         this.pageList = response.rows
         this.total = response.total
         this.loading = false
+      }).catch(() => {
+        this.loading = false
       })
     },
     // 取消按钮
@@ -233,7 +288,7 @@ export default {
         pageKey: undefined,
         pageName: undefined,
         icon: undefined,
-        storeMode: 'FREE',
+        storeMode: this.defaultStoreMode(),
         entityName: undefined,
         orderNum: 0,
         visible: '0',
@@ -279,6 +334,7 @@ export default {
     /** 新增按钮操作 */
     handleAdd() {
       this.reset()
+      if (!this.form.storeMode) this.form.storeMode = this.defaultStoreMode()
       this.open = true
       this.title = '新增页面'
     },
@@ -296,13 +352,13 @@ export default {
       this.$refs.form.validate(valid => {
         if (valid) {
           if (this.form.pageId !== undefined && this.form.pageId !== null) {
-            editPage(this.form.pageId, this.form).then(response => {
+            editPage(this.form.pageId, this.form).then(() => {
               this.msgSuccess('修改成功')
               this.open = false
               this.getList()
             })
           } else {
-            addPage(this.form).then(response => {
+            addPage(this.form).then(() => {
               this.msgSuccess('新增成功')
               this.open = false
               this.getList()
@@ -313,8 +369,12 @@ export default {
     },
     /** 删除按钮操作 */
     handleDelete(row) {
-      const pageIds = row.pageId || this.ids
-      this.$confirm('确认删除选中的页面数据？删除后其下字段、动作与自由模式记录将一并清理。', '删除确认', {
+      const pageIds = (row && row.pageId != null) ? row.pageId : this.ids
+      if (!pageIds || (Array.isArray(pageIds) && !pageIds.length)) {
+        this.$message.warning('请先勾选要删除的页面')
+        return
+      }
+      this.$confirm('确认删除选中的页面数据？删除后其下布局、动作、事件与自由模式记录将一并清理。', '删除确认', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         type: 'warning'
@@ -323,8 +383,15 @@ export default {
       }).then(() => {
         this.getList()
         this.msgSuccess('删除成功')
-      })
+      }).catch(() => {})
     }
   }
 }
 </script>
+
+<style scoped>
+.icon-text-fallback {
+  color: var(--mc-text-dim, #909399);
+  font-size: 12px;
+}
+</style>

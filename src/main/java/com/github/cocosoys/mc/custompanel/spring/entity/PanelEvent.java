@@ -6,6 +6,10 @@ import com.dlz.db.annotation.TableName;
 import com.github.cocosoys.mc.soyshttpovermc.spring.entity.BaseEntity;
 import lombok.Data;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * 页面事件绑定定义（panel_event 表）：把触发时机映射到动作。
  *
@@ -53,7 +57,7 @@ public class PanelEvent extends BaseEntity {
     /** 是否启用（0 否 / 1 是） */
     private String enabled;
 
-    /** 触发时机常量。 */
+    /** 触发时机常量与白名单单源。 */
     public static final class Trigger {
         public static final String ON_LOAD = "onLoad";
         public static final String ON_CHANGE = "onChange";
@@ -61,25 +65,40 @@ public class PanelEvent extends BaseEntity {
         public static final String BEFORE_SUBMIT = "beforeSubmit";
         public static final String AFTER_SUBMIT = "afterSubmit";
 
+        private static final List<String> VALUES = Collections.unmodifiableList(Arrays.asList(
+                ON_LOAD, ON_CHANGE, ON_CLICK, BEFORE_SUBMIT, AFTER_SUBMIT));
+
         private Trigger() {
         }
 
+        /** 全部合法触发时机（只读列表，供后端校验与下拉选项下发共用）。 */
+        public static List<String> values() {
+            return VALUES;
+        }
+
         public static boolean valid(String t) {
-            return ON_LOAD.equals(t) || ON_CHANGE.equals(t) || ON_CLICK.equals(t)
-                    || BEFORE_SUBMIT.equals(t) || AFTER_SUBMIT.equals(t);
+            return VALUES.contains(t);
         }
     }
 
-    /** 内联类型常量：COMMAND 不在其列（必须绑定已有 action）。 */
+    /** 内联类型常量与白名单：COMMAND 不在其列（必须绑定已有 action）。 */
     public static final class InlineType {
         public static final String HTTP = "HTTP";
         public static final String INTERNAL = "INTERNAL";
 
+        private static final List<String> VALUES = Collections.unmodifiableList(Arrays.asList(
+                HTTP, INTERNAL));
+
         private InlineType() {
         }
 
+        /** 全部合法内联类型（只读列表）。 */
+        public static List<String> values() {
+            return VALUES;
+        }
+
         public static boolean valid(String t) {
-            return HTTP.equals(t) || INTERNAL.equals(t);
+            return VALUES.contains(t);
         }
     }
 }

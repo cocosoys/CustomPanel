@@ -35,7 +35,14 @@ public class PanelLayoutController {
         return layoutService.detail(pageId);
     }
 
-    @ApiName("设计器上限")
+    @ApiName("设计器当前编辑布局")
+    @ApiPermission("custompanel-erp:layout:query")
+    @GetMapping("/designer-detail/{pageId}")
+    public AjaxResult designerDetail(@PathVariable(name = "pageId") Long pageId) {
+        return layoutService.designerDetail(pageId);
+    }
+
+    @ApiName("设计器上限与选项")
     @ApiPermission("custompanel-erp:layout:query")
     @GetMapping("/limits")
     public AjaxResult limits() {
@@ -54,6 +61,13 @@ public class PanelLayoutController {
     @PutMapping("/publish/{pageId}")
     public AjaxResult publish(@PathVariable(name = "pageId") Long pageId, CredentialPresentation credential) {
         return layoutService.publish(pageId, credential);
+    }
+
+    @ApiName("直接发布当前布局")
+    @ApiPermission("custompanel-erp:layout:edit")
+    @PostMapping("/publish-current")
+    public AjaxResult publishCurrent(@RequestBody PanelLayoutSaveRequest request, CredentialPresentation credential) {
+        return layoutService.publishCurrent(request, credential);
     }
 
     @ApiName("删除布局")

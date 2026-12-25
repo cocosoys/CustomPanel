@@ -1,5 +1,6 @@
 package com.github.cocosoys.mc.custompanel;
 
+import com.github.cocosoys.mc.custompanel.config.PanelConfig;
 import com.github.cocosoys.mc.custompanel.managed.ManagedEntityHandler;
 import com.github.cocosoys.mc.custompanel.managed.ManagedEntityRegistry;
 import com.github.cocosoys.mc.custompanel.managed.impl.DemoItemHandler;
@@ -83,7 +84,7 @@ public class PanelExpansion extends McerpExpansion {
         // 托管实体注册表：演示实体（demo-item）由 config.yml 控制开关，默认开启；
         // 业务插件经 CustomPanel.getInstance().registerManagedEntity(handler) 注册
         this.managedRegistry = new ManagedEntityRegistry();
-        if (plugin.getConfig().getBoolean("demo-entity.enabled", true)) {
+        if (plugin.getConfig().getBoolean(PanelConfig.KEY_DEMO_ENTITY_ENABLED, PanelConfig.DEFAULT_DEMO_ENTITY_ENABLED)) {
             this.managedRegistry.register(new DemoItemHandler());
         }
         this.managedService = new ManagedEntityServiceImpl(managedRegistry);

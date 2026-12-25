@@ -157,18 +157,18 @@
 <div class="wrap">
 
 <header>
-  <div class="eyebrow">Code Inventory / 只读盘点 · 未改动任何源码</div>
+  <div class="eyebrow">Code Inventory / 原始只读盘点 + 治理收尾状态同步</div>
   <h1>CustomPanel 硬编码盘点 <span class="thin">／ 22 组，按「会不会出事」分级</span></h1>
   <div class="meta">
     <span>仓库 <b>D:\WorkTools\Project\Minecraft\plugins\spigot\1.12.2\CustomPanel</b></span>
-    <span>HEAD <code>dc98b3d</code>（工作树含未提交改动）</span>
-    <span>扫描 <b>Java 主源 43</b> / 测试 6 / <b>前端 js+vue 122</b> / 配置 3 / .env 3</span>
-    <span>盘点日 2026-12-14</span>
+    <span>原始盘点基线 <code>dc98b3d</code>（2026-12-14）；治理批次基线 <code>c2625e1</code> 上的收尾工作树</span>
+    <span>原始扫描快照 <b>Java 主源 43</b> / 测试 6 / <b>前端 js+vue 122</b> / 配置 3 / .env 3</span>
+    <span>状态更新日 2026-12-25</span>
   </div>
 </header>
 
 <div class="kpis">
-  <div class="kpi t"><div class="n">22</div><div class="lab">硬编码组（去重后）</div></div>
+  <div class="kpi t"><div class="n">22</div><div class="lab">硬编码组（去重后，分级保留原盘点）</div></div>
   <div class="kpi a"><div class="n">4</div><div class="lab">A 会出事</div></div>
   <div class="kpi b"><div class="n">6</div><div class="lab">B 潜伏漂移</div></div>
   <div class="kpi c"><div class="n">10</div><div class="lab">C 维护成本</div></div>
@@ -176,15 +176,22 @@
 </div>
 <div class="kpilegend">
   A＝已能触发错误结果或让配置失效　·　B＝当前不出错但改一处就断　·　C＝不影响运行、只增加长期成本　·　D＝注释/说明与实际代码不符
+  <br>下表「级」与 KPI 数字保留 2026-12-14 原始盘点分级（不篡改历史评级）；每组的当前治理结果以第 02 节最右列「治理状态 / 建议」为准。
 </div>
 
 <div style="margin-top:18px;background:#fff;border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:9px;padding:14px 18px">
-  <div style="font-size:12px;letter-spacing:.1em;color:var(--ink3);margin-bottom:8px">进度 · 2026-12-14 已施工第 1-2 批</div>
+  <div style="font-size:12px;letter-spacing:.1em;color:var(--ink3);margin-bottom:8px">治理进度 · 截至收尾批次（按用户拍板口径施工）</div>
   <div style="font-size:12.5px;color:var(--ink2);line-height:1.9">
-    <span style="color:var(--ok);font-weight:700">✅ 第 1 批（A1）</span>　上限改由 <code style="font-family:ui-monospace,Consolas,monospace">GET /panel/layout/limits</code> 下发，前端删掉 <code style="font-family:ui-monospace,Consolas,monospace">MAX_FIELDS / MAX_CONF_BYTES</code> 两个常量。<br>
-    <span style="color:var(--ok);font-weight:700">✅ 第 2 批（A2）</span>　4 处路由字面量全部改为 <code style="font-family:ui-monospace,Consolas,monospace">soysContext.moduleRoot</code> 拼接，全项目仅剩 1 处段名声明。<br>
-    <span style="color:var(--ok);font-weight:700">✅ 决策 1</span>　<b>不统一</b>——已核实 MCERP 链路（本地表 <code style="font-family:ui-monospace,Consolas,monospace">normalize(':')→'.'</code> + 输出侧 <code style="font-family:ui-monospace,Consolas,monospace">replace(".", ":")</code>）对两种分隔符双向等价，故 B1 保留现状、不施工。<br>
-    <span style="color:var(--ink3);font-weight:700">⏳ 待办</span>　第 3 批调整为「B3+B4 枚举与配置键」、第 4 批「A4 菜单权限声明」、第 5 批「C1+C2 清理」。
+    <span style="color:var(--ok);font-weight:700">✅ 第 1 批（A1）</span>　上限改由 <code style="font-family:ui-monospace,Consolas,monospace">GET /panel/layout/limits</code> 下发，前端删掉 <code style="font-family:ui-monospace,Consolas,monospace">MAX_FIELDS / MAX_CONF_BYTES</code> 两个常量；保存/发布前按 limits 同口径预检。<br>
+    <span style="color:var(--ok);font-weight:700">✅ 第 2 批（A2 · 决策 2 方案 B）</span>　4 处路由跳转全部改为 <code style="font-family:ui-monospace,Consolas,monospace">soysContext.moduleRoot</code> 拼接，全项目页面段字面量仅剩 <code>context.js</code> 1 处本地常量；长期契约字段 <code>erpPageRoot</code> 留作跨仓库待拍板项（A3）。<br>
+    <span style="color:var(--ok);font-weight:700">✅ B1 / 决策 1（拍板：不统一 <code>:</code> 与 <code>.</code>）</span>　保留双轨——MCERP 侧自动识别两种分隔符；README 已写明 <code>@ApiPermission</code> 冒号、<code>plugin.yml</code> 点号及 LuckPerms 授权注意事项；动作级 <code>permission</code> 在判定前显式 <code>replace(':', '.')</code>。<br>
+    <span style="color:var(--ok);font-weight:700">✅ B2</span>　README 新增「命名映射表（B2）」，逐项列清各名字的真实来源代码行与用途（纠正原盘点把 <code>custompanelerp</code> 标成「前端路由段」的混淆：它是模块路由根 <code>erpModuleRoot=/custompanelerp</code>，前端本地路由根是 <code>custompanel-erp</code>）。<br>
+    <span style="color:var(--ok);font-weight:700">✅ 第 3 批（B3 + B4 枚举与配置键）</span>　新增 <code>config/PanelEnums.java</code> 与 <code>/store-modes</code>、<code>/types</code>、<code>/limits</code> 下发，动作类型/存储模式/触发时机/内联类型下拉与标签均消费后端下发；新增 <code>config/PanelConfig.java</code> 收拢 4 个配置键与默认值，各 Service/Expansion 统一引用 <code>KEY_*</code> / <code>DEFAULT_*</code>。<br>
+    <span style="color:var(--ok);font-weight:700">✅ 第 4 批（A4 菜单权限声明）</span>　<code>"custompanel:erp:menu"</code>（<code>default: op</code>）已写入 <code>plugin.yml</code>（L101-103）；按 B1 拍板保留该命名不改。<br>
+    <span style="color:var(--ok);font-weight:700">✅ 第 5 批 + 附加（C1 + C2 + C9 + D1 + D2）</span>　删除零引用的 <code>web/src/api/erp.js</code>；19 处 <code>element.eleme.cn</code> 改为 <code>element.eleme.io</code>（全 <code>web/src</code> 0 残留）；栅格档位提取为 <code>SPAN_OPTIONS = [24, 12, 8, 6, 4, 3]</code>；<code>__SOYS_CONTEXT__.js</code> 注释升到 v6 对齐 12 个必填字段；<code>router/index.js</code> 注释改为与实现一致。<br>
+    <span style="color:#e2661a;font-weight:700">◐ B6 / 决策 3（按拍板部分执行）</span>　前端维持中文不做 i18n；后端<strong>不抽 i18n 常量类</strong>，仅补漏键并同步枚举文案参数化：<code>zh_cn.yml</code> 现 88 键覆盖全部 83 个 Java 字面量引用键（0 缺失，另 5 个为 HEAD 原有未直接引用键），枚举报错文案的合法值清单改用 <code>{0}</code> 从 <code>values()</code> 拼接。<br>
+    <span style="color:var(--ink3);font-weight:700">⏳ 未纳入本轮授权批次（保留未改）</span>　B5（API 前缀拼接常量）、C3（已拍板维持中文）、C4（分页拉全魔法数）、C5（环境标题）、C6（dist 字面量）、C7（菜单与路由表人工对齐）、C8（表名注解，建议保留）、C10（未使用的 hasPermi/hasRole 指令）、A3 长期契约字段。
+    <br><b>验证状态</b>：后端 <code>mvn -o clean package</code> BUILD SUCCESS，JUnit 9 个测试类共 <b>54</b> 例全过（failures=0 / errors=0 / skipped=0）；前端 <code>npm run build:prod</code> 通过；<code>web/dist</code>、<code>src/main/resources/dist</code>、jar 内 <code>dist</code> 三层 73 个文件 SHA256 一致（0 差异）。
   </div>
 </div>
 
@@ -206,7 +213,7 @@
       <div class="arrow">→</div>
       <div class="node">
         <div class="t">② 后端注解</div>
-        <div class="d">6 个 Controller，34 处注解 / 30 个唯一节点</div>
+        <div class="d">6 个 Controller，38 处注解 / 30 个唯一节点（新增 types/designer-detail/limits/publish-current 后由 34 增至 38）</div>
         <div class="c">@ApiPermission("…:page:list")</div>
       </div>
       <div class="arrow">→</div>
@@ -269,8 +276,8 @@
         <span class="pin"><i>4</i></span>
         <div class="body">
           <b>还有第三种格式：菜单节点 <code>custompanel:erp:menu</code>。</b>
-          它既不在 plugin.yml，也不跟另外 30 个节点同构（前缀用单冒号而非连字符），
-          是工作树里未提交的新增改动，来源待你确认。
+          来源已确认为 <code>PanelExpansion.permission()</code>（L123-125），且 <b>A4 已把它写入 <code>plugin.yml</code></b>
+          （L101-103，<code>default: op</code>）。前缀为单冒号而非连字符（与另外 30 个节点不同构），按 B1 拍板保留该写法不改名。
         </div>
       </div>
     </div>
@@ -281,8 +288,8 @@
 <section>
   <h2><span class="num">02</span>完整清单（点类别筛选，或搜文件名）</h2>
   <p class="sub">
-    每条都带可跳转定位的 <code style="font-family:ui-monospace,Consolas,monospace">文件:行号</code>。
-    "为什么是硬编码"一栏只写<b>可验证的后果</b>，不写主观评价。
+    位置栏保留 2026-12-14 原始盘点定位，已完成项在右列标注当前最新代码位置。
+    "为什么是硬编码"一栏只写<b>可验证的后果</b>，不写主观评价；最右列首行粗体标签为当前治理状态。
   </p>
 
   <div class="toolbar">
@@ -291,7 +298,7 @@
     <button class="fbtn" data-f="B">B 潜伏漂移<span class="k">6</span></button>
     <button class="fbtn" data-f="C">C 维护成本<span class="k">10</span></button>
     <button class="fbtn" data-f="D">D 文档失真<span class="k">2</span></button>
-    <input class="search" id="q" placeholder="搜索：文件名 / 关键字 / 字符串…">
+    <input class="search" id="q" placeholder="搜索：文件名 / 关键字 / 状态（如 已完成）…">
   </div>
 
   <table>
@@ -303,7 +310,7 @@
         <th>位置（文件:行）</th>
         <th>硬编码内容</th>
         <th>为什么是硬编码 / 后果</th>
-        <th style="width:190px">建议</th>
+        <th style="width:290px">治理状态 / 建议</th>
       </tr>
     </thead>
     <tbody id="tb"></tbody>
@@ -329,8 +336,8 @@
 
 <!-- ================= 4. 讨论 ================= -->
 <section>
-  <h2><span class="num">04</span>四个需要你拍板的点（我给推荐，但不擅自动手）</h2>
-  <p class="sub">下面每一项都只影响"怎么改"，不涉及"改不改"——改不改由你定。</p>
+  <h2><span class="num">04</span>四个拍板点（已拍板，保留原推荐供对照）</h2>
+  <p class="sub">下方灰/绿选项框为 2026-12-14 盘点时给出的候选与原推荐；每张卡底部绿字「✔ 最终拍板」为用户最终决策及本轮执行情况。</p>
 
   <div class="cards">
 
@@ -344,15 +351,20 @@
       <div class="opts">
         <div class="opt">
           <b>方向 A：统一改注解为点号</b><br>
-          要改 6 个 Controller 共 34 处注解；但之后与本仓库 plugin.yml 一致，与 MCERP 反而更分叉。
+          要改 6 个 Controller 共 38 处注解（原盘点 34 处）；但之后与本仓库 plugin.yml 一致，与 MCERP 反而更分叉。
         </div>
         <div class="opt rec">
-          <span class="mark">推荐</span>
+          <span class="mark">原推荐（未采用）</span>
           <b>方向 B：统一以冒号为唯一格式，把 plugin.yml 改成冒号并保留 default: op</b><br>
           只改 30 行纯声明，不动 Java；与 MCERP 现状一致；本地表与 LuckPerms 从此指向同一个字符串。
         </div>
+        <div class="opt rec">
+          <span class="mark">最终采用</span>
+          <b>不统一 <code>:</code> 与 <code>.</code>（B1 保留双轨）</b><br>
+          MCERP 侧自动识别两种分隔符，两者都对；A4 只把菜单根权限 <code>"custompanel:erp:menu"</code> 补声明进 <code>plugin.yml</code>，不改名。
+        </div>
       </div>
-      <div class="rec-line">理由：改动面最小，且消除"声明 ≠ 执行"这个根因，而不是依赖兼容层兜住。</div>
+      <div class="rec-line">✔ 最终拍板：不统一分隔符。已在 README「权限分隔符约定」写明 LuckPerms 双写授权注意与动作级 permission 的 replace(':','.') 规则。</div>
     </div>
 
     <div class="card">
@@ -368,32 +380,34 @@
           彻底根治，但属于跨仓库改动（SOYS + MCERP + 本插件同时升版）。
         </div>
         <div class="opt rec">
-          <span class="mark">推荐</span>
+          <span class="mark">已采用</span>
           <b>方案 B：本轮先在前端把 4 处字面量收敛到 <code>moduleRoot</code></b><br>
           零跨仓库风险、可独立打包测试；同时把方案 A 记进 SOYS 下一版待办。
         </div>
       </div>
-      <div class="rec-line">理由：先把"4 处绕过硬编码"这个真实断点补掉，代价一小时；契约化作为独立议题再排期。</div>
+      <div class="rec-line">✔ 最终拍板：方案 B，已完成落地（4 处收敛到 soysContext.moduleRoot + router/context 注释对齐）；方案 A 列跨仓库待拍板项，本轮未改 SOYS 契约。</div>
     </div>
 
     <div class="card">
       <h3>决策 3 ／ 前端要不要做多语言</h3>
       <div class="q">对应 B6 · C3</div>
       <p class="facts">
-        4 个业务视图里中文字面量共 <b>2684 处</b>（action 426 / designer 807 / page 522 / render 929）；
-        后端已有 <code>zh_cn.yml</code> 67 键，代码引用 67 键，其中 <b>5 个键缺失</b>（走代码内兜底，不露裸 key）。
+        原盘点：4 个业务视图里中文字面量共 <b>2684 处</b>（action 426 / designer 807 / page 522 / render 929）；
+        当时 <code>zh_cn.yml</code> 67 键、代码引用 67 键、其中 <b>5 个键缺失</b>。<br>
+        现状（收尾后）：<code>zh_cn.yml</code> 共 <b>88 键</b>，Java 字面量引用 <b>83 键全部命中（0 缺失）</b>，另有 5 个历史保留未直接引用键；
+        5 组枚举报错文案的合法值列表已改为 <code>{0}</code> 占位符由 <code>values()</code> 拼接。
       </p>
       <div class="opts">
         <div class="opt">
-          <b>全面 i18n 化</b>：改造量约等于重写 4 个页面，收益仅在有外语用户时才成立。
+          <b>全面 i18n 化</b>：改造量约等于重写 4 个页面，收益仅在有外语用户时才成立。<b>（未采用）</b>
         </div>
         <div class="opt rec">
-          <span class="mark">推荐</span>
-          <b>只做后端侧：把 5 个缺失键补进 yml，键名集中成常量</b><br>
-          前端维持中文，并在 README 明确"仅中文"的定位，避免以后重复讨论。
+          <span class="mark">部分采用</span>
+          <b>前端维持中文 + 后端补漏键</b><br>
+          前端不做 i18n 已按拍板执行；「键名集中成常量」部分用户拍板不做（不抽 i18n 常量类），仅补漏键。
         </div>
       </div>
-      <div class="rec-line">理由：当前用户与运维全是中文语境，把成本花在多语言上是错配。</div>
+      <div class="rec-line">✔ 最终拍板：前端不做 i18n；B6 只补漏键、不抽 i18n 常量类。均已落地，README 语言包一节已写明。</div>
     </div>
 
     <div class="card">
@@ -404,14 +418,14 @@
       </p>
       <div class="opts">
         <div class="opt rec">
-          <span class="mark">推荐</span>
+          <span class="mark">已采用</span>
           <b>按 5 批推进</b>：每批一次打包、一次手测，出问题能立刻定位到批。
         </div>
         <div class="opt">
           <b>一次性重构</b>：省几次打包，但出错时无法判断是哪一项引入的。
         </div>
       </div>
-      <div class="rec-line">批次顺序见下一节；每批我都会先给改动清单再动手。</div>
+      <div class="rec-line">✔ 最终拍板：按 5 批推进（结合 B1 不统一的拍板，批次内容按下一节实际执行口径调整）。本次交付因含联动闭环修复，合并打同一个 jar 部署到测试服后由用户手动分场景验证。</div>
     </div>
 
   </div>
@@ -419,14 +433,16 @@
 
 <!-- ================= 5. 批次 ================= -->
 <section>
-  <h2><span class="num">05</span>建议的推进顺序（等你点头后才开始）</h2>
-  <p class="sub">排序依据：先修"会让配置失效/会 404"的，再修"改一处漏一处"的，最后做纯清理。</p>
+  <h2><span class="num">05</span>批次推进记录（按拍板调整后的实际执行口径）</h2>
+  <p class="sub">排序依据：先修"会让配置失效/会 404"的，再修"改一处漏一处"的，最后做纯清理。下表为实际执行情况，不再标注"等你点头"。</p>
   <ol class="batch">
-    <li><b>第 1 批 · A1 前端上限常量</b><span class="why2">　—— 3 个文件、约 20 行；改完即可验证"改 config 后前端跟着变"</span></li>
-    <li><b>第 2 批 · A2 + A3 路由字面量收敛到 moduleRoot</b><span class="why2">　—— 4 处 push，纯前端，可独立打包</span></li>
-    <li><b>第 3 批 · B1 + A4 权限串统一</b><span class="why2">　—— 只改 plugin.yml 30 行 + 菜单节点命名，不动 Java；改完要重启验证一次非 OP 账号</span></li>
-    <li><b>第 4 批 · B3 + B4 枚举与配置键集中</b><span class="why2">　—— 抽常量类，双端各一处引用；影响面覆盖动作/事件/设计器三个页面</span></li>
-    <li><b>第 5 批 · C1 + C2 清理死代码与废弃外链</b><span class="why2">　—— 删 erp.js（129 行，0 引用）+ 换 19 条文档域名；风险最低，可放最后</span></li>
+    <li><b>第 1 批 · A1 前端上限常量</b><span class="why2">　—— ✅ 已完成：limits 接口下发阈值，前端预检与后端同口径（仅 fieldsJson 字节数）。</span></li>
+    <li><b>第 2 批 · A2 路由字面量收敛到 moduleRoot（A3 仅落地方案 B）</b><span class="why2">　—— ✅ 已完成：4 处跳转全部走 soysContext.moduleRoot；A3 长期契约 erpPageRoot 列待拍板。</span></li>
+    <li><b>第 3 批 · B3 + B4 枚举与配置键集中（拍板调整后的批次内容）</b><span class="why2">　—— ✅ 已完成：PanelEnums + /store-modes、/types、limits.triggers/inlineTypes 下发；PanelConfig 单源 4 个配置键与默认值。原第 3 批 B1 统一权限串按拍板不执行。</span></li>
+    <li><b>第 4 批 · A4 菜单权限声明（拍板调整后的批次内容）</b><span class="why2">　—— ✅ 已完成：plugin.yml 补 "custompanel:erp:menu"（default: op），不改名、不统一分隔符。原「B1+A4 权限串统一」按 B1 拍板拆分。</span></li>
+    <li><b>第 5 批 · C1 + C2 清理死代码与废弃外链</b><span class="why2">　—— ✅ 已完成：删除 web/src/api/erp.js；config.js 19 处 element.eleme.cn → element.eleme.io。</span></li>
+    <li><b>附加授权项 · B2 / C9 / D1 / D2 / B6（限定范围）</b><span class="why2">　—— B2 README 命名映射表 ✅；C9 栅格 SPAN_OPTIONS=[24,12,8,6,4,3] ✅；D1 契约占位注释升 v6 ✅；D2 router 注释修正 ✅；B6 补漏键至 88 键 + 枚举文案参数化 ✅（按拍板未抽常量类）。</span></li>
+    <li><b>未授权、未施工项</b><span class="why2">　—— B5、C4、C5、C6、C7、C10（C8 原建议即保留）均保持原代码状态，详见上表最右列。</span></li>
   </ol>
 </section>
 
@@ -436,10 +452,10 @@
   ② <code style="font-family:ui-monospace,Consolas,monospace">components/</code> 下 RuoYi 遗留组件（Crontab / Editor / FileUpload 等）的内部常量，与本项目业务无关；
   ③ 数据库端口、账号等运行期凭据（不在源码内，未扫）。
   <br><br>
-  <b>验证方式：</b>全部结论均以 <code style="font-family:ui-monospace,Consolas,monospace">Select-String</code> 精确匹配 + 集合比对 + 源码逐行阅读取得，未使用推测值；
-  权限链路结论经 <code style="font-family:ui-monospace,Consolas,monospace">CombinedPermissionService</code>、<code style="font-family:ui-monospace,Consolas,monospace">LocalPermissionStore</code>、<code style="font-family:ui-monospace,Consolas,monospace">ProviderRegistry</code> 三处源码交叉确认。
+  <b>验证方式：</b>原始结论均以精确文本匹配 + 集合比对 + 源码逐行阅读取得；收尾状态另经源码 Grep 复核（配置键引用位置、<code>SPAN_OPTIONS</code>、<code>element.eleme.*</code> 计数、i18n 键集合差集、<code>@ApiPermission</code> 注解计数与唯一值数），
+  并以 <code>mvn -o clean package</code>（surefire 实数）与三层 dist SHA256 逐文件比对验证构建一致性。
   <br><br>
-  本文件为只读分析产物，未修改任何源码。
+  说明：原始盘点阶段未修改任何源码；本次同步仅更新本文档的说明文案与 <code>ROWS</code> 状态描述，页面筛选/渲染 <code>&lt;script&gt;</code> 逻辑保持不变。
 </footer>
 
 </div>
@@ -450,133 +466,133 @@ const ROWS = [
    loc:"web/src/views/custompanel/designer/index.vue:293-294<br>src/main/resources/config.yml:16,18",
    val:"MAX_FIELDS = 200<br>MAX_CONF_BYTES = 262144",
    why:"同一个阈值后端读 config.yml、前端写常量，两者之间没有任何同步机制。管理员把 max-fields 调到 300 后，后端已放宽，前端仍按 200 拦截并报「控件数超限」，配置等于失效。",
-   fix:"<b>【已修复 12-14】</b>上限改由 GET /panel/layout/limits 下发，前端两常量已删除；未取到时不预校验，由后端判错。"},
+   fix:"<b>【已修复 12-14 / 收尾复核】</b>上限改由 GET /panel/layout/limits 下发，前端 MAX_FIELDS / MAX_CONF_BYTES 两常量已删除；设计器 validateBeforeSave 按 limits 预检（字段数 fieldCount、字节数 Blob 计 fieldsJson UTF-8，与后端 checkSaveRequest 同口径），limits 未取到（null）时不预检、由后端判错。"},
 
   {id:"A2", sev:"A", cat:"路由字面量绕过 moduleRoot 常量",
    loc:"views/custompanel/page/index.vue:259,263,267<br>views/custompanel/render/index.vue:347",
    val:"'/custompanel-erp/view/'<br>'/custompanel-erp/designer'<br>'/custompanel-erp/action'<br>'/custompanel-erp/page'",
    why:"context.js:69 已有 moduleRoot 常量，这 4 处却直接写死整段路径。页面段一旦改名，这 4 个跳转会 404，而其它路由正常——表现为「部分按钮点了没反应」，极难定位。",
-   fix:"<b>【已修复 12-14】</b>4 处改为 soysContext.moduleRoot + 段名拼接；全项目段名字面量只剩 context.js 一处。"},
+   fix:"<b>【已修复 12-14 / 收尾复核】</b>4 处跳转均改为 soysContext.moduleRoot 拼接（page/index.vue 三处 push + render/index.vue 返回页 push），全项目页面段字面量只剩 context.js:69 一处本地常量声明。"},
 
   {id:"A3", sev:"A", cat:"模块根无契约来源（前端只能写死）",
-   loc:"web/src/soys/context.js:69<br>PanelExpansion.java:127",
+   loc:"web/src/soys/context.js:69<br>PanelExpansion.java:127-141",
    val:"const moduleRoot = '/custompanel-erp'<br>ERP_DIR_SEGMENT = \"custompanel-erp\"",
    why:"后端真源是 ERP_DIR_SEGMENT，但契约 v6 只下发 erpModuleId 与 erpModuleRoot(= /custompanelerp)，没有页面段字段，前端因此只能本地声明。后端改名 → 前端全站断，且无法自愈。",
-   fix:"短期：常量收敛（见 A2）。长期：SOYS 契约增 erpPageRoot 字段。"},
+   fix:"<b>【短期方案 B 已落地 / 长期未做】</b>短期常量收敛（A2）已完成，context.js 与 router/index.js 注释已说明 moduleRoot 为本地常量、与 pageDirRoot() 对齐；长期 SOYS 契约新增 erpPageRoot 字段属跨仓库改动，本轮未擅动 SOYS，列入待拍板事项。"},
 
   {id:"A4", sev:"A", cat:"菜单权限节点未声明",
-   loc:"PanelExpansion.java:123（工作树未提交新增）",
-   val:"return \"custompanel:erp:menu\"",
-   why:"plugin.yml 里没有任何 menu 类节点，且这个字符串与另外两套格式都不同构（前缀用单冒号而非连字符）。非 OP 管理员要访问整个模块，必须手工授权一个「没在任何清单里出现过」的名字。",
-   fix:"并入统一命名方案，并写进 plugin.yml。"},
+   loc:"PanelExpansion.java:123-125<br>src/main/resources/plugin.yml:101-103（已补声明）",
+   val:"return \"custompanel:erp:menu\"<br>plugin.yml: \"custompanel:erp:menu\": default: op",
+   why:"盘点时 plugin.yml 里没有任何 menu 类节点，且这个字符串与另外两套格式都不同构（前缀用单冒号而非连字符）。非 OP 管理员要访问整个模块，必须手工授权一个「没在任何清单里出现过」的名字。",
+   fix:"<b>【已完成（按 B1 拍板不改名）】</b>plugin.yml L101-103 已补 \"custompanel:erp:menu\"（default: op），Bukkit 声明与 PanelExpansion.permission() 一致；按 B1 拍板不统一分隔符/前缀格式，未并入 custompanel-erp.* 改名。是否统一命名列入待拍板。"},
 
   {id:"B1", sev:"B", cat:"权限串双轨（声明 30 点号 / 执行 30 冒号）",
-   loc:"src/main/resources/plugin.yml L11 起<br>6 个 Controller 的 @ApiPermission（34 处 / 30 节点）",
+   loc:"src/main/resources/plugin.yml L11-103<br>6 个 Controller 的 @ApiPermission（38 处 / 30 唯一节点）",
    val:"custompanel-erp.page.list …（30）<br>custompanel-erp:page:list …（30）<br>两套交集 = 0",
-   why:"同一权限两套写法、互不为证。默认配置下靠本地表 normalize(':')→'.' 偶然等价；一旦 providers 配成 [\"luckperms\"] 或 [\"permsex\"]，local 被排除，按 plugin.yml 授权的节点立即全部失效，且不报错、只表现为 403。",
-   fix:"<b>【已决策 12-14：不统一】</b>已核实 MCERP 输出侧 replace(\".\", \":\")、本地表写入与匹配侧 normalize(':')→'.'，双向等价；保留双轨（仅当 providers 排除 local 时需按注解原文授权）。"},
+   why:"同一权限两套写法、互不为证。默认配置下靠本地表 normalize(':')→'.' 偶然等价；一旦 providers 配成 [\"luckperms\"] 或 [\"permsex\"] 排除 local，按 plugin.yml 点号名在 LuckPerms 精确匹配授权的节点会失效并表现为 403。",
+   fix:"<b>【已拍板不统一（维持双轨）】</b>用户明确：MCERP 侧可以自动识别 ':' 和 '.'，两者都对，无需统一。本轮未改注解与 yml 键名；README 已写明双轨分布、动作级 permission 经 replace(':', '.') 走 CombinedPermissionService、以及 LuckPerms 精确匹配时建议同时授两种写法或走 MCERP 菜单权限树。"},
 
   {id:"B2", sev:"B", cat:"同一模块四个名字并存",
-   loc:"plugin.yml（name）<br>PanelExpansion.java:118 / :127<br>契约 erpModuleRoot（NameSafe.path 去横线）",
-   val:"CustomPanel（插件名／托管键）<br>CustomPanel-ERP（模块标识）<br>custompanel-erp（页面段）<br>custompanelerp（前端路由段）",
-   why:"一个概念四种写法，且转换规则分散在三处（前端拼、后端常、契约算）。本轮 1.5.0 升级的返工就来自这里——必须先推演清楚映射关系才能动手。",
-   fix:"建立一张命名表写进 README，并尽量由契约下发。"},
+   loc:"plugin.yml（name）<br>PanelExpansion.java:118 / :128 / :202<br>契约 erpModuleRoot（NameSafe.path 去横线）",
+   val:"CustomPanel（插件名／托管键）<br>CustomPanel-ERP（模块标识 erpModuleId）<br>custompanel-erp（子应用页面段 moduleRoot）<br>custompanelerp（模块路由段 erpModuleRoot）",
+   why:"一个概念多个相近写法，且转换规则分散在三处（前端常量、后端常量、契约计算）。本轮 1.5.0 升级的返工就来自这里——必须先推演清楚映射关系才能动手。（注：原盘点 val 把 custompanelerp 标为「前端路由段」有误，前端路由段实为 custompanel-erp。）",
+   fix:"<b>【已完成】</b>README 新增「命名映射表（B2）」专节，列全 CustomPanel、CustomPanel-ERP、custompanelerp、/custompanelerp、custompanel-erp、/web/plugins/CustomPanel、/api/plugins/CustomPanel、custompanel:erp:menu 的真实产生代码（含行号）与各自用途；契约可下发的标识均已走契约（erpModuleId/erpModuleRoot/apiFullPrefix），页面段按方案 B 留本地常量。"},
 
   {id:"B3", sev:"B", cat:"枚举白名单双端各写一遍",
-   loc:"designer/index.vue:297-301,243,386<br>action/index.vue:89,91,162,201,203,233<br>utils/panelEvent.js:7,8",
+   loc:"designer/index.vue:297-301,243,386<br>action/index.vue:89,91,162,201,203,233<br>utils/panelEvent.js:7,8（均为原位置）",
    val:"onLoad / onChange / onClick / beforeSubmit / afterSubmit<br>HTTP / INTERNAL<br>MANAGED / FREE<br>COMMAND",
    why:"后端已有 PanelEvent.Trigger、PanelEvent.InlineType 常量类，前端把这些字符串再抄一遍。后端新增一个触发点时，前端下拉不会出现它，用户无法配置；后端删值时前端还能选中，保存即被校验拒绝。",
-   fix:"枚举由契约/配置下发，或双端共享同一份 JSON。"},
+   fix:"<b>【已完成（枚举单源下发）】</b>新增 config/PanelEnums.java 统一生成选项，前端新增接口：GET /panel/action/types（动作类型）、GET /panel/page/store-modes（存储模式，含 needEntity 布尔标志）、GET /panel/layout/limits 的 triggers / inlineTypes。action/index.vue、page/index.vue（含校验器与切换清空实体）、designer/index.vue（删除本地 TRIGGERS 常量）、render/index.vue 的下拉/标签/提示均改消费后端下发值；执行前预检用下发值，接口未取到时不自造选项。说明：运行页用 storeMode==='FREE' 分流 /panel/record 与 /panel/managed 两套独立后端通道（对应后端各自 StoreMode 硬校验），panelEvent.js 的 OPS 是条件 DSL 运算符而非业务枚举，保留。"},
 
   {id:"B4", sev:"B", cat:"配置键名与默认值重复",
-   loc:"PanelLayoutServiceImpl.java:330,335<br>PanelEventServiceImpl.java:294,43<br>PanelActionServiceImpl.java:363,365",
-   val:"\"designer.max-fields\"<br>\"designer.max-conf-bytes\"<br>\"designer.max-inline-target-bytes\"<br>4096（两处：常量 + 裸值）",
+   loc:"PanelConfig.java:12-25（现唯一真源）<br>PanelLayoutServiceImpl:87-89,412-418<br>PanelEventServiceImpl:294-296<br>PanelActionServiceImpl:426-428",
+   val:"\"designer.max-fields\"<br>\"designer.max-conf-bytes\"<br>\"designer.max-inline-target-bytes\"<br>\"demo-entity.enabled\"",
    why:"三个键以字符串形式散落在 2-3 个 Service，其中 max-inline-target-bytes 在 Event 与 Action 两个 Service 各写一遍；4096 既有常量又有裸字面量。改一处必漏一处，且编译期查不出来。",
-   fix:"抽 PanelConfig 常量类，键与默认值各只有一份。"},
+   fix:"<b>【已完成】</b>已建 config/PanelConfig.java，4 个键（含 demo-entity.enabled）与默认值（200 / 262144 / 4096 / true）各只有一份 KEY_* / DEFAULT_* 常量；经 Grep 核验字符串键名仅出现在 PanelConfig 与注释中，PanelExpansion、Layout/Event/Action Service 全部引用 PanelConfig 常量；config.yml 四项齐全，README 配置表已同步。"},
 
   {id:"B5", sev:"B", cat:"API 前缀双端各写一遍",
-   loc:"6 个 Controller 的 @RequestMapping(\"/panel/xxx\")<br>web/src/api/custompanel.js（33 条 url）",
+   loc:"6 个 Controller 的 @RequestMapping(\"/panel/xxx\")<br>web/src/api/custompanel.js（多条 url）",
    val:"/panel/page/list、/panel/action/execute-inline、<br>/panel/managed/entities …",
-   why:"前后端各自写 33-40 条带前缀的字面量，没有共享前缀常量。前缀一改要动 70 余处，漏一条即单个接口 404。",
-   fix:"前端抽 PREFIX 常量，url 用模板拼接。"},
+   why:"前后端各自写 30-40 条带 /panel 前缀的字面量，没有共享前缀常量。前缀一改要动几十处，漏一条即单个接口 404。（网关根前缀 /api/plugins/CustomPanel 已由契约 apiFullPrefix 注入，未硬编码。）",
+   fix:"<b>【本轮未做（未纳入授权批次）】</b>仍建议后续在 custompanel.js 内抽各 Controller 的 PREFIX 常量用模板拼接 url；本轮未改，避免扩大端点变更回归面。"},
 
   {id:"B6", sev:"B", cat:"i18n 键名 + 中文兜底双写",
-   loc:"6 个 Service + 2 个 managed 类（已核 23 处）<br>src/main/resources/language/zh_cn.yml",
+   loc:"src/main/java（Service / managed 的 t(...) 调用）<br>src/main/resources/language/zh_cn.yml:1-117",
    val:"t(\"custompanel.layout.too-many-fields\", \"控件数超限（上限 {0}，当前 {1}）\")",
-   why:"键名写成字符串、中文兜底再写一遍，与 yml 重复维护。实测代码引用 67 键、yml 67 键，其中 5 个键在 yml 缺失（action.key-empty / missing-actionId / name-empty / not-found / type-invalid），靠兜底掩盖。键改名要同时改代码与 yml。",
-   fix:"键名集中为常量；补 5 个缺失键；键变更纳入发版检查。"},
+   why:"键名写成字符串、中文兜底再写一遍，与 yml 重复维护。原盘点时 67 键中有 5 个缺失（action.key-empty / missing-actionId / name-empty / not-found / type-invalid）靠代码内兜底掩盖；键改名要同时改代码与 yml。",
+   fix:"<b>【部分完成（按拍板不抽常量类）】</b>按拍板 B6 仅补漏键、不抽 i18n 常量类，前端不做 i18n：zh_cn.yml 现 88 个 custompanel.* 键，Java 中 83 个字面量引用键 100% 命中（缺失 0）；其中 5 个未直接引用键为 HEAD 原有保留键（common.operation-success、common.refresh-success、common.not-logged-in、log.mcerp-not-ready、action.execute-queued——后者为异步派发旧文案，代码已改用同步 command-success/command-rejected 等键，保留未删列待拍板）。另将 store-mode/type/trigger/inline-type 5 类报错文案的枚举清单改为 {0} 参数化（Java 传 values() 拼接、yml 同步更新），消除中文文案里写死枚举。业务代码 0 处 AjaxResult.error(\"中文…\") 硬编码字面量。注意外部 language/zh_cn.yml 存在时不自动覆盖，升级需手动同步。"},
 
   {id:"C1", sev:"C", cat:"整份死代码文件",
-   loc:"web/src/api/erp.js（129 行 / 36 导出 / 36 条 url）",
-   val:"/erp/user/*、/erp/group/*、/erp/apikey/*<br>/erp/config/*、/erp/lang/*",
+   loc:"web/src/api/erp.js（已删除；原 129 行 / 36 导出 / 36 条 url）",
+   val:"/erp/user/*、/erp/group/*、/erp/apikey/*<br>/erp/config/*、/erp/lang/*（已随文件移除）",
    why:"36 个导出函数经逐一检索，全项目引用数 0（无任何 .vue/.js 导入）。文件里写死了 MCERP 的 36 个接口路径，维护者会误以为这些能力被使用，接 MCERP 时容易改错文件。",
-   fix:"直接删除（需要时再从 git 历史取）。"},
+   fix:"<b>【已完成】</b>已删除 web/src/api/erp.js（Test-Path 确认 False，Grep 全 web/src 引用为 0）；web/src/api 现仅剩 custompanel.js、login.js、menu.js；README 壳层升级节已注明禁止恢复该模板遗留文件。"},
 
   {id:"C2", sev:"C", cat:"指向已迁移站点的外链",
-   loc:"web/src/utils/generator/config.js（19 条）",
-   val:"https://element.eleme.cn/#/zh-CN/component/…",
-   why:"Element UI 2.x 的旧文档域名，现站已迁移；设计器控件目录里点「文档」会落到旧域名。属元数据，不影响功能。",
-   fix:"换为 element.eleme.io 或移除该字段。"},
+   loc:"web/src/utils/generator/config.js（19 条已改）",
+   val:"https://element.eleme.io/#/zh-CN/component/…（19 处）",
+   why:"Element UI 2.x 的旧文档域名 element.eleme.cn 已迁移；设计器控件目录里点「文档」会落到旧域名。属元数据，不影响功能。",
+   fix:"<b>【已完成】</b>19 处已全部改为 https://element.eleme.io；PowerShell 全量扫描确认 config.js 中 .io 共 19 处、全 web/src 中 element.eleme.cn 为 0 处。"},
 
   {id:"C3", sev:"C", cat:"前端零 i18n（中文字面量 2684 处）",
-   loc:"views/custompanel/action 426 · designer 807<br>page 522 · render 929",
+   loc:"views/custompanel/action 426 · designer 807<br>page 522 · render 929（原盘点计数）",
    val:"「页面管理」「动作管理」「页面设计器」「请输入页面标识」…",
    why:"中文直接写在 template 与 script 里，项目内无 vue-i18n 使用痕迹。文案改动必须重新打包发版，无法由运维侧调整。是否构成问题取决于是否需要多语言。",
-   fix:"先决策（见决策 3）：建议维持中文，不引入 i18n。"},
+   fix:"<b>【已拍板：维持中文（不施工）】</b>用户拍板前端不做 i18n，不引入 vue-i18n，保留中文文案；已在 README「语言包与 i18n（B6）」明确仅中文定位。"},
 
   {id:"C4", sev:"C", cat:"全量拉取的魔法分页数",
-   loc:"designer/index.vue:391,400,545（pageSize 500）<br>action/index.vue:208（pageSize 1000）",
+   loc:"designer/index.vue:391,400,545（pageSize 500）<br>action/index.vue:208（pageSize 1000）（原位置）",
    val:"pageSize: 500 / pageSize: 1000",
    why:"为了一次拉全下拉选项，前端直接给一个大数。经查 SOYS PageUtils 无上限（仅 pageSize<1 时兜底 10），所以不会被截断——代价是每次进设计器都对页面/动作/事件做全表内存分页。数据量增长后是隐性性能点。",
-   fix:"后端提供「下拉用精简全量」接口，避免前端猜数字。"},
+   fix:"<b>【本轮未做（未纳入授权批次）】</b>后续建议后端提供「下拉用精简全量」接口替代大 pageSize；本轮保留原分页拉取逻辑。"},
 
   {id:"C5", sev:"C", cat:"不同环境站点标题不一致",
    loc:"web/.env.development、web/.env.staging<br>web/.env.production",
    val:"SOYSHTTPOverMC ERP（dev / staging）<br>CustomPanel（production）",
    why:"同一份前端，开发/预发叫「SOYSHTTPOverMC ERP」，生产叫「CustomPanel」。排查问题时容易误判当前环境。",
-   fix:"统一标题，或明确区分并在 README 说明。"},
+   fix:"<b>【本轮未做（未纳入授权批次）】</b>未改 .env 文件，保留待拍板（统一标题或明确按环境区分）。"},
 
   {id:"C6", sev:"C", cat:"资源根与托管前缀硬编码",
-   loc:"PanelExpansion.java:179 / :189",
+   loc:"PanelExpansion.java:179-181,206-207（现 resourceRoot / pageRoot）",
    val:"return \"dist\"<br>前缀兜底 \"/web/plugins/\" + name",
    why:"打包输出目录名与默认托管前缀都写成字面量。改打包目录名、或换一个托管前缀规则时直接失效（页面全 404，但 API 正常，现象割裂）。",
-   fix:"提为常量或读 config.yml。"},
+   fix:"<b>【本轮未做（未纳入授权批次）】</b>属骨架约定路径（vue.config.js assetsDir/publicPath 与 resourceRoot 对应），保留字面量未改，记录备查。"},
 
   {id:"C7", sev:"C", cat:"菜单元数据与前端路由表必须人工对齐",
-   loc:"PanelExpansion.java:205-215<br>web/src/router/index.js:98-108",
+   loc:"PanelExpansion.java:227-239（menus()）<br>web/src/router/index.js:99-109（routeBindings）",
    val:"菜单 id: page / action / designer<br>图标: build / flash-on / edit",
    why:"后端生成菜单节点，前端按「完整递归 path → 组件」建绑定表；两侧的 id 与路径必须人工保持一致，没有校验。任一侧增删菜单而另一侧没跟上，结果是菜单点了进空页。",
-   fix:"由路由绑定表反向生成菜单元数据，或加启动期一致性校验。"},
+   fix:"<b>【本轮未做（未纳入授权批次）】</b>两侧 id（page/action/designer）当前保持一致，另运行页 view/:pageId 为非菜单路由已配 NestedRouterView；自动一致性校验留作后续建议。"},
 
   {id:"C8", sev:"C", cat:"表名硬编码 6 处",
    loc:"6 个实体的 @TableName",
    val:"panel_page / panel_layout / panel_field<br>panel_action / panel_event / panel_record",
    why:"表名写在注解里，改表名要改 6 个文件。属常规 ORM 写法，风险低，记录备查。",
-   fix:"可保留（如无多库/换表需求）。"},
+   fix:"<b>【按建议保留（未改）】</b>原盘点建议即「可保留（如无多库/换表需求）」，本轮未改动实体表名注解。"},
 
   {id:"C9", sev:"C", cat:"栅格档位非常规",
-   loc:"designer/index.vue:104",
-   val:"[24, 12, 8, 6, 16]",
-   why:"24 栅格的常见档位是 24/12/8/6/4/3，这里给出的是 24/12/8/6/16——缺 4 与 3，顺序也不递增，用户可选集合不直观（16 排在最后）。",
-   fix:"规范为 [24,12,8,6,4,3]。"},
+   loc:"web/src/utils/generator/config.js:432（SPAN_OPTIONS）<br>web/src/views/custompanel/designer/index.vue:115,397",
+   val:"SPAN_OPTIONS = [24, 12, 8, 6, 4, 3]（原 [24, 12, 8, 6, 16] 已移除）",
+   why:"原设计器栅格档位写死 [24, 12, 8, 6, 16]：缺常用的 4 与 3，16 排在最后顺序不直观，且数组内联在模板中不便复用。",
+   fix:"<b>【已完成】</b>提取为 config.js 导出常量 SPAN_OPTIONS = [24, 12, 8, 6, 4, 3]（L432），设计器 data 中 spanOptions: SPAN_OPTIONS（L397），属性面板 span 下拉遍历 spanOptions 渲染（L115）；全 web/src 已无旧数组 [24,12,8,6,16]。"},
 
   {id:"C10", sev:"C", cat:"按钮权限指令注册但全项目零使用",
    loc:"directive/permission/hasPermi.js、hasRole.js<br>plugins/auth.js",
    val:"\"*:*:*\"　\"admin\"",
    why:"RuoYi 遗留的 v-hasPermi / v-hasRole 已注册到全局，但全项目 0 处使用——按钮级权限实际由 MCERP 的菜单/按钮 perms 控制。这套逻辑留在代码里会让人误以为前端有权限校验。",
-   fix:"删除，或明确后续启用并写进文档。"},
+   fix:"<b>【本轮未做（未纳入授权批次）】</b>属 RuoYi 壳层自带指令，未删除以免影响壳层后续同步对比；按钮权限实际仍由后端 @ApiPermission + MCERP 菜单控制，README 已说明权限模型。"},
 
   {id:"D1", sev:"D", cat:"契约占位文件注释过期",
-   loc:"web/public/__SOYS_CONTEXT__.js:1-11",
-   val:"「@soys 契约 v4」<br>字段表缺 erpModuleId / erpModuleRoot",
+   loc:"web/public/__SOYS_CONTEXT__.js:1-7（已更新）<br>web/src/soys/context.js:39-43（REQUIRED_FIELDS 真源）",
+   val:"原注释：「@soys 契约 v4」、字段表缺 erpModuleId / erpModuleRoot<br>现注释：「@soys 契约 v6」+ 12 个 REQUIRED_FIELDS 全列",
    why:"实际 context.js 已升到 v6 并要求 erpModuleId / erpModuleRoot，占位文件的注释还停在 v4 且字段表不全。按注释判断契约版本会直接判断错。",
-   fix:"更新注释与字段表，标注「以 context.js 的 REQUIRED_FIELDS 为准」。"},
+   fix:"<b>【已完成】</b>__SOYS_CONTEXT__.js 顶部注释更新为 @soys 契约 v6（SOYSHTTPOverMC ≥1.5.0 与 MCERP ≥1.5.0 注入），逐一列出 context.js REQUIRED_FIELDS 的 12 个必填字段（scheme/host/port/apiPrefix/pluginsPrefix/apiFullPrefix/pageFullPrefix/pageBase/webResourcePrefix/spaFallback/erpModuleId/erpModuleRoot），并注明页面段 moduleRoot 不在契约内；赋值代码 window.SOYS_CONTEXT 与 SOYS_CONTEXT_EXCLUDES 未改动。"},
 
   {id:"D2", sev:"D", cat:"路由注释与实现相反",
-   loc:"web/src/router/index.js:16-19",
-   val:"「由契约 pageBase / pluginsPrefix 派生的 owner 插件标识，再按插件名 + -ERP 规范得到」",
-   why:"实现已改为直接吃契约字段 erpModuleId / erpModuleRoot，反推规则已删除。注释仍描述旧逻辑，会引导后来者按「+ -ERP」去反推——正是本次 1.5.0 之前出问题的原因。",
-   fix:"改写注释，指向 context.js 的字段说明。"}
+   loc:"web/src/router/index.js:16-24（已更新）",
+   val:"原注释：「由契约 pageBase / pluginsPrefix 派生的 owner 插件标识，再按插件名 + -ERP 规范得到」",
+   why:"实现已改为直接吃契约字段 erpModuleId / erpModuleRoot，反推规则已删除；moduleRoot 本身是本地常量。旧注释会引导后来者按「+ -ERP」去反推——正是 1.5.0 之前出问题的原因。",
+   fix:"<b>【已完成】</b>router/index.js L16-24 注释改写为：moduleRoot 来自 soysContext.moduleRoot 本地常量（与 PanelExpansion.pageDirRoot() 目录段 custompanel-erp 一致），MCERP 模块路由根走契约 erpModuleRoot（暴露为 moduleMatchPath，= /custompanelerp），菜单匹配与根重写由 menuAdapter 负责；const moduleRoot = soysContext.moduleRoot 代码行未改。"}
 ];
 
 const tb = document.getElementById('tb');

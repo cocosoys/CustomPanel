@@ -33,7 +33,7 @@ export const inputComponents = [
     required: true,
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/input'
+    document: 'https://element.eleme.io/#/zh-CN/component/input'
   },
   {
     label: '多行文本',
@@ -56,7 +56,7 @@ export const inputComponents = [
     required: true,
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/input'
+    document: 'https://element.eleme.io/#/zh-CN/component/input'
   },
   {
     label: '密码',
@@ -80,7 +80,7 @@ export const inputComponents = [
     required: true,
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/input'
+    document: 'https://element.eleme.io/#/zh-CN/component/input'
   },
   {
     label: '计数器',
@@ -100,7 +100,7 @@ export const inputComponents = [
     required: true,
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/input-number'
+    document: 'https://element.eleme.io/#/zh-CN/component/input-number'
   }
 ]
 
@@ -128,7 +128,7 @@ export const selectComponents = [
     }],
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/select'
+    document: 'https://element.eleme.io/#/zh-CN/component/select'
   },
   {
     label: '级联选择',
@@ -166,7 +166,7 @@ export const selectComponents = [
     separator: '/',
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/cascader'
+    document: 'https://element.eleme.io/#/zh-CN/component/cascader'
   },
   {
     label: '单选框组',
@@ -190,7 +190,7 @@ export const selectComponents = [
     }],
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/radio'
+    document: 'https://element.eleme.io/#/zh-CN/component/radio'
   },
   {
     label: '多选框组',
@@ -214,7 +214,7 @@ export const selectComponents = [
     }],
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/checkbox'
+    document: 'https://element.eleme.io/#/zh-CN/component/checkbox'
   },
   {
     label: '开关',
@@ -234,7 +234,7 @@ export const selectComponents = [
     'inactive-value': false,
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/switch'
+    document: 'https://element.eleme.io/#/zh-CN/component/switch'
   },
   {
     label: '滑块',
@@ -252,7 +252,7 @@ export const selectComponents = [
     range: false,
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/slider'
+    document: 'https://element.eleme.io/#/zh-CN/component/slider'
   },
   {
     label: '时间选择',
@@ -273,7 +273,7 @@ export const selectComponents = [
     'value-format': 'HH:mm:ss',
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/time-picker'
+    document: 'https://element.eleme.io/#/zh-CN/component/time-picker'
   },
   {
     label: '时间范围',
@@ -294,7 +294,7 @@ export const selectComponents = [
     'value-format': 'HH:mm:ss',
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/time-picker'
+    document: 'https://element.eleme.io/#/zh-CN/component/time-picker'
   },
   {
     label: '日期选择',
@@ -314,7 +314,7 @@ export const selectComponents = [
     readonly: false,
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/date-picker'
+    document: 'https://element.eleme.io/#/zh-CN/component/date-picker'
   },
   {
     label: '日期范围',
@@ -336,7 +336,7 @@ export const selectComponents = [
     readonly: false,
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/date-picker'
+    document: 'https://element.eleme.io/#/zh-CN/component/date-picker'
   },
   {
     label: '评分',
@@ -354,7 +354,7 @@ export const selectComponents = [
     required: true,
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/rate'
+    document: 'https://element.eleme.io/#/zh-CN/component/rate'
   },
   {
     label: '颜色选择',
@@ -369,29 +369,31 @@ export const selectComponents = [
     size: 'medium',
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/color-picker'
+    document: 'https://element.eleme.io/#/zh-CN/component/color-picker'
   },
   {
     label: '上传',
     tag: 'el-upload',
     tagIcon: 'upload',
-    action: 'https://jsonplaceholder.typicode.com/posts/',
+    // 默认不绑定外部演示上传接口、不自动上传，防止表单测试把本地文件外发
+    action: '',
     defaultValue: null,
     labelWidth: null,
     disabled: false,
-    required: true,
+    required: false,
     accept: '',
     name: 'file',
-    'auto-upload': true,
+    'auto-upload': false,
     showTip: false,
     buttonText: '点击上传',
     fileSize: 2,
     sizeUnit: 'MB',
     'list-type': 'text',
     multiple: false,
+    showInList: false,
     regList: [],
     changeTag: true,
-    document: 'https://element.eleme.cn/#/zh-CN/component/upload'
+    document: 'https://element.eleme.io/#/zh-CN/component/upload'
   }
 ]
 
@@ -405,7 +407,7 @@ export const layoutComponents = [
     label: '行容器',
     layoutTree: true,
     children: [],
-    document: 'https://element.eleme.cn/#/zh-CN/component/layout'
+    document: 'https://element.eleme.io/#/zh-CN/component/layout'
   },
   {
     layout: 'colFormItem',
@@ -420,19 +422,27 @@ export const layoutComponents = [
     icon: 'el-icon-search',
     size: 'medium',
     disabled: false,
-    document: 'https://element.eleme.cn/#/zh-CN/component/button'
+    required: false,
+    showInList: false,
+    document: 'https://element.eleme.io/#/zh-CN/component/button'
   }
 ]
 
-// 组件rule的触发方式，无触发方式的组件不生成rule
+// 设计器栅格宽度可选档位（24 栅格制）
+export const SPAN_OPTIONS = [24, 12, 8, 6, 4, 3]
+
+// 组件rule的触发方式（el-button 不生成数据校验规则）
 export const trigger = {
   'el-input': 'blur',
   'el-input-number': 'blur',
   'el-select': 'change',
+  'el-switch': 'change',
   'el-radio-group': 'change',
   'el-checkbox-group': 'change',
   'el-cascader': 'change',
   'el-time-picker': 'change',
   'el-date-picker': 'change',
-  'el-rate': 'change'
+  'el-rate': 'change',
+  'el-color-picker': 'change',
+  'el-upload': 'change'
 }

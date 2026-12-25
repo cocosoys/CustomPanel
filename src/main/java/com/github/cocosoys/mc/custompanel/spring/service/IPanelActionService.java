@@ -18,6 +18,11 @@ import java.util.List;
 public interface IPanelActionService {
 
     /**
+     * 动作类型下拉选项（单源来自 {@code PanelAction.ActionType.values()}，供页面下拉/标签/默认值消费）。
+     */
+    AjaxResult types();
+
+    /**
      * 动作列表（分页 + 条件过滤）。
      *
      * @param pageNum    页码（从 1 起，可空）
@@ -45,7 +50,7 @@ public interface IPanelActionService {
     AjaxResult update(Long actionId, PanelAction action, CredentialPresentation credential);
 
     /**
-     * 批量删除动作（逗号分隔 ID）。
+     * 批量删除动作（逗号分隔 ID）：若任一待删动作仍被事件引用则整体拒绝（不产生悬空事件）。
      */
     AjaxResult remove(String actionIds, CredentialPresentation credential);
 
@@ -68,18 +73,21 @@ public interface IPanelActionService {
     /**
      * 执行动作（按 {@code actionType} 分派：COMMAND 主线程命令 / HTTP 出站请求 / INTERNAL 本地分发）。
      *
-     * <p>COMMAND 经 Bukkit 调度到主线程派发（可能操作世界数据）；HTTP 与 INTERNAL 经
-     * SOYS {@code HttpClientApi} 在异步线程执行，避免阻塞网关线程。
-     * 动作目标支持 {@code {fieldKey}} 占位符，由记录上下文（recordId 对应 dataJson）与
-     * 请求参数（params，同名优先）插值。</p>
+     * <p>三类动作均为同步执行并返回真实结果：COMMAND 在主线程（或经调度切回主线程等待返回）派发控制台命令；
+     * HTTP 复用 SOYS {@code HttpClientApi} 出站请求（非 GET/HEAD 以 JSON 发送上下文，不透传调用者凭证）；
+     * INTERNAL 本地分发到已注册接口并透传调用者凭证。</p>
+     *
+     * <p>插值上下文：请求参数（params）优先，记录上下文（recordId 对应 dataJson）同名不覆盖；
+     * {@code operator}/{@code player}（取当前登录玩家）、{@code pageId}、{@code recordId} 由服务端权威覆盖，不可伪造。</p>
      *
      * <p>动作级权限：{@code panel_action.permission} 非空时，执行前先校验调用方凭证是否持有该节点
-     * （{@code ':' ≡ '.'} 归一），无权限返回 403；为空则沿用页面权限。</p>
+     * （{@code ':' ≡ '.'} 归一），无权限返回 403；为空则不额外校验动作级权限（仅依赖端点权限
+     * {@code custompanel-erp:action:execute} 与动作自身引擎约束）。</p>
      *
      * @param actionId   动作 ID
      * @param request    执行上下文（可空；recordId + params）
      * @param credential 调用方凭证
-     * @return AjaxResult（派发成功 / 参数或安全校验失败）
+     * @return AjaxResult（真实执行结果 / 权限、参数或安全校验失败原因）
      */
     AjaxResult execute(Long actionId, ActionExecuteRequest request, CredentialPresentation credential);
 
@@ -87,13 +95,13 @@ public interface IPanelActionService {
      * 执行设计器内联命令（{@code POST /panel/action/execute-inline}）。
      *
      * <p>仅接受 HTTP / INTERNAL，COMMAND 直接拒绝——命令必须绑定已有 action。
-     * 不落库，复用 {@link #execute} 的分派引擎（插值 / SSRF / 审计）；端点权限由
+     * 不落库，复用与 {@link #execute} 相同的同步执行引擎（插值 / SSRF / 审计）；端点权限由
      * {@code custompanel-erp:action:execute} 声明，内联模板长度由
      * {@code designer.max-inline-target-bytes} 约束。</p>
      *
      * @param request    内联请求（type / target / params / pageId / recordId）
      * @param credential 调用方凭证
-     * @return AjaxResult（派发成功 / 参数或安全校验失败）
+     * @return AjaxResult（真实执行结果 / 参数或安全校验失败原因）
      */
     AjaxResult executeInline(InlineExecuteRequest request, CredentialPresentation credential);
 }
